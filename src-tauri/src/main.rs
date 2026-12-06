@@ -1,7 +1,40 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod commands;
+use tauri::Manager;
 
 fn main() {
     tauri::Builder::default()
+        .manage(commands::AppState::default())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let window = window.clone();
+                tauri::async_runtime::spawn(async move {
+                    commands::shutdown(&window.state::<commands::AppState>()).await;
+                    let _ = window.destroy();
+                });
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::list_serial_ports,
+            commands::default_profile,
+            commands::machine_status,
+            commands::connect_machine,
+            commands::disconnect_machine,
+            commands::home_square,
+            commands::jog_machine,
+            commands::probe_z,
+            commands::start_stream,
+            commands::realtime_control,
+            commands::send_mdi,
+            commands::preview_job,
+            commands::parse_vectors,
+            commands::import_vector_file,
+            commands::load_profile,
+            commands::save_profile,
+            commands::update_calibration,
+            commands::export_gcode
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start desktop shell");
 }

@@ -36,6 +36,12 @@ impl DualYAlignmentManager {
                 sequence.push("$H".into());
             }
             SquaringMode::DualSwitchManual => {
+                for value in [d.y1_pulloff_mm, d.y2_pulloff_mm] {
+                    let wire_value = format!("{value:.4}")
+                        .parse::<f64>()
+                        .map_err(|_| Error::Invalid("invalid pull-off".into()))?;
+                    profile.check(0.0, wire_value, 0.0)?;
+                }
                 if !d.independent_axis_homing_verified || d.slave_axis_letter == SlaveAxis::Y2 {
                     return Err(Error::Unsupported(
                         "manual alignment requires verified independent Y and A/B switch homing"

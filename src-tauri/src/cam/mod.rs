@@ -76,6 +76,15 @@ pub fn generate(
             }
             profile.check(0.0, 0.0, *z_focus_offset)?;
             let power = (power_percent * 10.0).round() as u32;
+            if paths
+                .iter()
+                .map(|p| p.len() + 4)
+                .sum::<usize>()
+                .saturating_mul(*passes as usize)
+                > 200000
+            {
+                return Err(Error::Invalid("laser job exceeds 200,000 commands".into()));
+            }
             lines.extend([
                 "; Laser mode, S0..S1000; controller $30 must equal 1000".into(),
                 "$32=1".into(),
@@ -162,6 +171,15 @@ pub fn generate(
                     result
                 }
             };
+            if cut_paths
+                .iter()
+                .map(|p| p.len() + 3)
+                .sum::<usize>()
+                .saturating_mul(pass_count as usize)
+                > 200000
+            {
+                return Err(Error::Invalid("CNC job exceeds 200,000 commands".into()));
+            }
             lines.extend(["; CNC mode".into(), "$32=0".into()]);
             // Retract vertically before any XY move, from an unknown starting XY.
             lines.push(format!("G53 G0 Z{safe_z:.4}"));

@@ -1,0 +1,24 @@
+export interface Point { x: number; y: number }
+export type Path = Point[];
+export interface Profile {
+  name: string; x_max: number; y_max: number; z_min: number; z_max: number;
+  units: "mm" | "inch"; origin_corner: "front_left" | "front_right" | "rear_left" | "rear_right";
+  max_feed_rate: number; max_rapid_rate: number; max_spindle_rpm: number;
+  dialect: "grbl_1_1" | "grblhal" | "fluidnc";
+  dual_y: { has_dual_y: boolean; slave_axis_letter: "Y2" | "A" | "B";
+    squaring_mode: "FirmwareAuto" | "DualSwitchManual" | "Disabled";
+    y1_pulloff_mm: number; y2_pulloff_mm: number; squaring_feed_rate: number;
+    firmware_calibration_verified: boolean; independent_axis_homing_verified: boolean };
+}
+export type Offset = "Inside" | "Outside" | "OnLine";
+export type CncKind = { Contour: { offset: Offset } } | { Profile: { offset: Offset } } | { Pocket: { stepover: number } } | "Drill";
+export type Laser = { mode: "laser"; kind: "Cut" | "Engrave"; power_percent: number; speed: number; passes: number; z_focus_offset: number; power_mode: "Dynamic" | "Constant" };
+export type Cnc = { mode: "cnc"; kind: CncKind; speed: number; safe_z: number; plunge_feed_rate: number; z_step_down: number; target_z_depth: number; spindle_rpm: number; tool_diameter: number };
+export type Operation = Laser | Cnc;
+export interface Layer { id: string; name: string; color: string; enabled: boolean; paths: Path[]; operation: Operation }
+export interface Status { connected: boolean; state: string; mpos: [number, number, number]; wpos: [number, number, number]; y2: number | null; homed: boolean; busy: boolean; connection: string }
+export interface ConsoleLine { direction: string; line: string }
+export interface Preview { gcode: string; moves: { layer_id: string; from: number[]; to: number[]; rapid: boolean }[]; line_count: number }
+export const laserDefaults = (): Laser => ({ mode: "laser", kind: "Cut", power_percent: 25, speed: 1000, passes: 1, z_focus_offset: 0, power_mode: "Dynamic" });
+export const cncDefaults = (): Cnc => ({ mode: "cnc", kind: { Contour: { offset: "OnLine" } }, speed: 800, safe_z: 5, plunge_feed_rate: 120, z_step_down: 2, target_z_depth: -5, spindle_rpm: 12000, tool_diameter: 3 });
+export const disconnected: Status = { connected: false, state: "Disconnected", mpos: [0, 0, 0], wpos: [0, 0, 0], y2: null, homed: false, busy: false, connection: "" };

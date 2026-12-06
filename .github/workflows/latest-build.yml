@@ -70,7 +70,7 @@ jobs:
             }
             try {
               const { data: release } = await github.rest.repos.getReleaseByTag({ owner, repo, tag });
-              await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, name: 'Latest Build', draft: false, prerelease: true, body: `Automated Phase 1 build from ${context.sha}. Empty desktop shell; core verified by CI.` });
+              await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, name: 'Latest Build', draft: false, prerelease: true, body: `Automated Phase 2 build from ${context.sha}. Functional wireframe and Rust IPC bridge; core verified by CI.` });
               // Remove previous version filenames too, so no stale build survives.
               const assets = await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id: release.id });
               for (const asset of assets) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
@@ -85,7 +85,7 @@ jobs:
           args: -- --locked
           tagName: latest-build
           releaseName: Latest Build
-          releaseBody: Automated Phase 1 build. Empty desktop shell; Rust core verified by CI.
+          releaseBody: Automated Phase 2 build. Functional wireframe and Rust IPC bridge; core verified by CI.
           releaseDraft: false
           prerelease: true
           releaseCommitish: ${{ github.sha }}

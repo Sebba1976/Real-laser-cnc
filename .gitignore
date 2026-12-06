@@ -13,3 +13,5 @@ Desktop.ini
 rustup-init.exe
 .vs/
 src-tauri/gen/schemas/
+test-results/
+playwright-report/

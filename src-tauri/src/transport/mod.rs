@@ -63,6 +63,16 @@ mod tests {
         ));
         assert_eq!(sim.snapshot().max_rx_bytes, 0);
     }
+    #[tokio::test]
+    async fn priority_reset_survives_streamer_drop() {
+        let p = profile();
+        let sim = Arc::new(VirtualControllerSimulator::new(p.clone(), Duration::ZERO).unwrap());
+        let streamer = Streamer::new(sim.clone(), p).unwrap();
+        let handle = streamer.realtime_handle();
+        drop(streamer);
+        handle.send(RealtimeCommand::EmergencyStop).await.unwrap();
+        assert_eq!(sim.snapshot().reset_count, 1);
+    }
 
     struct Chatter;
     #[async_trait]
@@ -133,14 +143,11 @@ pub struct Streamer {
     transport: Arc<dyn MachineTransport>,
     profile: MachineProfile,
     realtime: RealtimeHandle,
-    worker: tokio::task::JoinHandle<()>,
+    _worker: tokio::task::JoinHandle<()>,
     response_timeout: Duration,
 }
-impl Drop for Streamer {
-    fn drop(&mut self) {
-        self.worker.abort();
-    }
-}
+// Dropping the streamer closes its sender, but must not abort a queued reset.
+// The worker drains requests and exits when the last real-time handle is dropped.
 impl Streamer {
     pub fn new(transport: Arc<dyn MachineTransport>, profile: MachineProfile) -> Result<Self> {
         profile.validate()?;
@@ -184,7 +191,7 @@ impl Streamer {
                 interrupted,
                 held,
             },
-            worker,
+            _worker: worker,
             response_timeout: Duration::from_secs(5),
         })
     }
@@ -224,7 +231,11 @@ impl Streamer {
         if result.is_err() {
             // Fail closed: clear queued motion on errors/timeouts, not only on E-stop.
             self.realtime.interrupted.store(true, Ordering::SeqCst);
-            let _ = self.realtime.send(RealtimeCommand::EmergencyStop).await;
+            let already_reset = matches!(&result, Err(Error::Interrupted))
+                || matches!(&result,Err(Error::Controller(line)) if line.starts_with("Grbl"));
+            if !already_reset {
+                let _ = self.realtime.send(RealtimeCommand::EmergencyStop).await;
+            }
         }
         result
     }

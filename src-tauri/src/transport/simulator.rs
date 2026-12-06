@@ -29,6 +29,7 @@ struct Queued {
     ready: tokio::time::Instant,
 }
 struct State {
+    incremental: bool,
     snapshot: SimulatorSnapshot,
     queue: VecDeque<Queued>,
     responses: VecDeque<String>,
@@ -48,6 +49,7 @@ impl VirtualControllerSimulator {
         Ok(Self {
             profile,
             state: Arc::new(Mutex::new(State {
+                incremental: false,
                 snapshot: SimulatorSnapshot {
                     x: 0.0,
                     y1: 0.0,
@@ -131,6 +133,26 @@ impl VirtualControllerSimulator {
             return "ok".into();
         }
         if line.starts_with("G21 ") {
+            state.incremental = line.split_whitespace().any(|v| v == "G91");
+            return "ok".into();
+        }
+        if line == "G90" {
+            state.incremental = false;
+            return "ok".into();
+        }
+        if line.starts_with("G38.2 ") {
+            if !s.homed || !state.incremental {
+                return "error:9".into();
+            }
+            let travel = word(line, 'Z').unwrap_or(f64::NAN);
+            if self.profile.check(s.x, s.y1, s.z + travel).is_err() {
+                s.alarm = true;
+                return "ALARM:2".into();
+            }
+            s.z += travel / 2.0;
+            state
+                .responses
+                .push_back(format!("[PRB:{:.4},{:.4},{:.4}:1]", s.x, s.y1, s.z));
             return "ok".into();
         }
         if !(line.starts_with("G53 G0 ") || line.starts_with("G53 G1 ")) {
@@ -239,6 +261,8 @@ impl MachineTransport for VirtualControllerSimulator {
                     "Alarm"
                 } else if s.held {
                     "Hold:0"
+                } else if !state.queue.is_empty() {
+                    "Run"
                 } else {
                     "Idle"
                 };

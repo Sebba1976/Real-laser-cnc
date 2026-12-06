@@ -1,9 +1,11 @@
 //! UI-independent CAM engine. All internal distances and feeds use millimetres.
 pub mod cam;
 pub mod homing;
+pub mod machine;
 pub mod models;
 pub mod protocols;
 pub mod transport;
+pub mod workspace;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

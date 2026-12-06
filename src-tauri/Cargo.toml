@@ -17,13 +17,16 @@ required-features = ["desktop-app"]
 default = ["network", "serial"]
 network = ["dep:tokio-tungstenite", "dep:futures-util", "dep:rustls"]
 serial = ["dep:serialport"]
-desktop-app = ["dep:tauri", "dep:tauri-build"]
+desktop-app = ["dep:tauri", "dep:tauri-build", "dep:rfd"]
 
 [dependencies]
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+roxmltree = "0.20"
+svgtypes = "0.15"
+kurbo = "0.11"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
 tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"], optional = true }
 futures-util = { version = "0.3", features = ["sink"], optional = true }
@@ -31,7 +34,8 @@ rustls = { version = "0.23", default-features = false, features = ["std", "ring"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 serialport = { version = "4", default-features = false, optional = true }
-tauri = { version = "2", optional = true }
+tauri = { version = "2", optional = true , features = [] }
+rfd = { version = "0.15", optional = true }
 
 [build-dependencies]
-tauri-build = { version = "2", optional = true }
+tauri-build = { version = "2", optional = true , features = [] }
