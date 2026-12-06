@@ -1,0 +1,23 @@
+{
+  "name": "Dual-Y Hybrid CNC/Laser (grblHAL)",
+  "x_max": 600.0,
+  "y_max": 900.0,
+  "z_min": -100.0,
+  "z_max": 50.0,
+  "units": "mm",
+  "origin_corner": "front_left",
+  "max_feed_rate": 3000.0,
+  "max_rapid_rate": 6000.0,
+  "max_spindle_rpm": 24000,
+  "dialect": "grblhal",
+  "dual_y": {
+    "has_dual_y": true,
+    "slave_axis_letter": "Y2",
+    "squaring_mode": "FirmwareAuto",
+    "y1_pulloff_mm": 2.0,
+    "y2_pulloff_mm": 2.15,
+    "squaring_feed_rate": 150.0,
+    "firmware_calibration_verified": false,
+    "independent_axis_homing_verified": false
+  }
+}

@@ -1,0 +1,92 @@
+name: Latest Build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: latest-build
+  cancel-in-progress: false
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: cargo fmt --all -- --check
+      - run: cargo test --locked
+      - run: cargo test --locked --no-default-features
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Build frontend scaffold when present
+        if: ${{ hashFiles('package-lock.json') != '' }}
+        run: |
+          npm ci
+          npm run build
+
+  publish-latest-build:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      # Complete a build before touching the existing downloadable release.
+      - name: Verify Windows installer build
+        uses: tauri-apps/tauri-action@v0
+        with:
+          args: -- --locked
+      - name: Move rolling tag to this tested commit and prepare release
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const tag = 'latest-build';
+            try {
+              await github.rest.git.updateRef({ owner, repo, ref: `tags/${tag}`, sha: context.sha, force: true });
+            } catch (error) {
+              if (error.status !== 422 && error.status !== 404) throw error;
+              await github.rest.git.createRef({ owner, repo, ref: `refs/tags/${tag}`, sha: context.sha });
+            }
+            try {
+              const { data: release } = await github.rest.repos.getReleaseByTag({ owner, repo, tag });
+              await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, name: 'Latest Build', draft: false, prerelease: true, body: `Automated Phase 1 build from ${context.sha}. Empty desktop shell; core verified by CI.` });
+              // Remove previous version filenames too, so no stale build survives.
+              const assets = await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id: release.id });
+              for (const asset of assets) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+      - name: Publish active Latest Build
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: -- --locked
+          tagName: latest-build
+          releaseName: Latest Build
+          releaseBody: Automated Phase 1 build. Empty desktop shell; Rust core verified by CI.
+          releaseDraft: false
+          prerelease: true
+          releaseCommitish: ${{ github.sha }}
+          uploadPlainBinary: true
