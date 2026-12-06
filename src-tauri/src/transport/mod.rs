@@ -25,6 +25,12 @@ pub use websocket::WebSocketTransport;
 /// so real-time requests can interrupt receive waits.
 #[async_trait]
 pub trait MachineTransport: Send + Sync {
+    /// Diagnostic input injection is deliberately unsupported on hardware.
+    async fn set_simulated_limit(&self, _axis: &str, _triggered: bool) -> Result<()> {
+        Err(Error::Unsupported(
+            "switch injection is available only on the simulator".into(),
+        ))
+    }
     async fn write(&self, bytes: &[u8]) -> Result<()>;
     async fn read_line(&self) -> Result<String>;
     /// Independent path: never waits for a G-code response or RX-buffer capacity.

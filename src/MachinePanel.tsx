@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { ConsoleLine, Status } from "./types";
 import { NumberField } from "./LayerEditor";
-interface Props { status: Status; pending: boolean; hasLayers: boolean; logs: ConsoleLine[]; action: (cmd: string, args?: Record<string, unknown>, long?: boolean) => Promise<void> }
-export function MachinePanel({ status: s, pending, hasLayers, logs, action }: Props) {
-  const [step, setStep] = useState(1), [feed, setFeed] = useState(500), [travel, setTravel] = useState(-10), [probeFeed, setProbeFeed] = useState(100), [mdi, setMdi] = useState("");
+interface Props { status: Status; pending: boolean; hasLayers: boolean; logs: ConsoleLine[]; step:number;feed:number;setStep:(v:number)=>void;setFeed:(v:number)=>void; action: (cmd: string, args?: Record<string, unknown>, long?: boolean) => Promise<void> }
+export function MachinePanel({ status: s, pending, hasLayers, logs, action,step,feed,setStep,setFeed }: Props) {
+  const [travel, setTravel] = useState(-10), [probeFeed, setProbeFeed] = useState(100), [mdi, setMdi] = useState("");
   const [terminal, setTerminal] = useState(true); const scroll = useRef<HTMLPreElement>(null);
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [logs]);
   const busy = s.busy || pending; const ready = s.connected && s.homed && s.state === "Idle" && !busy;

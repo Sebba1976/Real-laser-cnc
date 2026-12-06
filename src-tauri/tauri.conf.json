@@ -12,7 +12,7 @@
     "features": ["desktop-app"]
   },
   "app": {
-    "windows": [{ "label": "main", "title": "Real Laser CNC — Phase 2", "width": 1380, "height": 940, "minWidth": 820, "minHeight": 640 }],
+    "windows": [{ "label": "main", "title": "Real Laser CNC — Workshop", "width": 1480, "height": 980, "minWidth": 820, "minHeight": 640 }],
     "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data:; connect-src ipc: http://ipc.localhost" }
   },
   "bundle": { "active": true, "targets": ["nsis"], "icon": ["icons/icon.ico", "icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"] }

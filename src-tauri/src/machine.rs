@@ -27,6 +27,8 @@ pub struct MachineStatus {
     pub homed: bool,
     pub busy: bool,
     pub connection: String,
+    pub limits: crate::protocols::LimitSwitches,
+    pub limits_sampled_at_ms: Option<u64>,
 }
 impl Default for MachineStatus {
     fn default() -> Self {
@@ -39,6 +41,8 @@ impl Default for MachineStatus {
             homed: false,
             busy: false,
             connection: String::new(),
+            limits: Default::default(),
+            limits_sampled_at_ms: None,
         }
     }
 }
@@ -142,6 +146,8 @@ impl MachineSession {
             let mut timer = tokio::time::interval(Duration::from_millis(125));
             let mut last_status = tokio::time::Instant::now();
             let mut wco: Option<Vec<f64>> = None;
+            let mut pin_reporting_seen = false;
+            let mut slave_reporting_seen = false;
             loop {
                 tokio::select! {
                     _=timer.tick()=>{
@@ -163,6 +169,13 @@ impl MachineSession {
                                             last_status=tokio::time::Instant::now();
                                             if report.work_offset.is_some() {wco=report.work_offset.clone();}
                                             let mut s=status.write().unwrap();
+                                            let has_pins=line.contains("|Pn:");let explicit=line.contains("|Lim:");
+                                            pin_reporting_seen|=has_pins;
+                                            let sample=if !has_pins && !explicit && pin_reporting_seen {"<Idle|Pn:>"} else {&line};
+                                            s.limits=match crate::protocols::parse_limit_switches(sample,slave_axis) {Ok(limits)=>limits,Err(e)=>{let _=tx.send(Err(e));break;}};
+                                            slave_reporting_seen|=s.limits.y2.is_some();
+                                            if slave_reporting_seen && s.limits.y2.is_none() {s.limits.y2=Some(false);}
+                                            s.limits_sampled_at_ms=Some(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64);
                                             s.state=report.state.split(':').next().unwrap_or("Alarm").into();
                                             if let Some(m)=&report.machine_position {
                                                 s.mpos.copy_from_slice(&m[..3]);
@@ -184,8 +197,9 @@ impl MachineSession {
                                     if status.read().unwrap().busy {let _=tx.send(Ok(line));}
                                 } else {
                                     if line.starts_with("Grbl") || line.starts_with("ALARM:") {
-                                        if line.starts_with("Grbl") {reset_pending.store(false,Ordering::SeqCst);has_position.store(false,Ordering::SeqCst);wco=None;}
+                                        if line.starts_with("Grbl") {reset_pending.store(false,Ordering::SeqCst);has_position.store(false,Ordering::SeqCst);wco=None;pin_reporting_seen=false;slave_reporting_seen=false;}
                                         let mut s=status.write().unwrap();s.homed=false;s.state="Alarm".into();
+                                        if line.starts_with("Grbl") {s.limits=Default::default();s.limits_sampled_at_ms=None;}
                                     }
                                     // Ignore startup banners/stray acknowledgements while idle.
                                     if status.read().unwrap().busy {let _=tx.send(Ok(line));}
@@ -211,6 +225,31 @@ impl MachineSession {
     pub fn status(&self) -> MachineStatus {
         self.status.read().unwrap().clone()
     }
+    pub fn preflight(&self, layers: &[VectorLayer]) -> Result<workspace::JobPreview> {
+        let s = self.status();
+        if s.limits.any_triggered() {
+            return Err(Error::Invalid(
+                "release limit switch inputs before motion".into(),
+            ));
+        }
+        if !s.connected || !s.homed || s.busy || s.state != "Idle" {
+            return Err(Error::Invalid(
+                "connect, home and wait for Idle before pre-run review".into(),
+            ));
+        }
+        workspace::generate_job(&self.profile, layers).map(|(p, _)| p)
+    }
+    pub async fn set_simulated_limit(&self, axis: &str, triggered: bool) -> Result<()> {
+        let _guard = self
+            .operation
+            .try_lock()
+            .map_err(|_| Error::Invalid("finish motion before testing limit inputs".into()))?;
+        self.transport
+            .raw
+            .set_simulated_limit(axis, triggered)
+            .await?;
+        self.transport.realtime(b'?').await
+    }
     fn emit(&self) {
         (self.sink)(MachineEvent::Status(self.status()));
     }
@@ -220,6 +259,11 @@ impl MachineSession {
             .try_lock()
             .map_err(|_| Error::Invalid("machine is busy".into()))?;
         let mut s = self.status.write().unwrap();
+        if needs_home && s.limits.any_triggered() {
+            return Err(Error::Invalid(
+                "release limit switch inputs before motion".into(),
+            ));
+        }
         if !s.connected {
             return Err(Error::Transport("not connected".into()));
         }

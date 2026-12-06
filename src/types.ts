@@ -16,9 +16,10 @@ export type Laser = { mode: "laser"; kind: "Cut" | "Engrave"; power_percent: num
 export type Cnc = { mode: "cnc"; kind: CncKind; speed: number; safe_z: number; plunge_feed_rate: number; z_step_down: number; target_z_depth: number; spindle_rpm: number; tool_diameter: number };
 export type Operation = Laser | Cnc;
 export interface Layer { id: string; name: string; color: string; enabled: boolean; paths: Path[]; operation: Operation }
-export interface Status { connected: boolean; state: string; mpos: [number, number, number]; wpos: [number, number, number]; y2: number | null; homed: boolean; busy: boolean; connection: string }
+export interface LimitSwitches { x: boolean | null; y1: boolean | null; y2: boolean | null; z: boolean | null }
+export interface Status { connected: boolean; state: string; mpos: [number, number, number]; wpos: [number, number, number]; y2: number | null; homed: boolean; busy: boolean; connection: string; limits?: LimitSwitches; limits_sampled_at_ms?: number | null }
 export interface ConsoleLine { direction: string; line: string }
-export interface Preview { gcode: string; moves: { layer_id: string; from: number[]; to: number[]; rapid: boolean }[]; line_count: number }
+export interface Preview { gcode: string; moves: { layer_id: string; from: number[]; to: number[]; rapid: boolean }[]; line_count: number; estimated_seconds:number; z_bounds:[number,number]; modes:string[]; soft_limits_validated:boolean }
 export const laserDefaults = (): Laser => ({ mode: "laser", kind: "Cut", power_percent: 25, speed: 1000, passes: 1, z_focus_offset: 0, power_mode: "Dynamic" });
 export const cncDefaults = (): Cnc => ({ mode: "cnc", kind: { Contour: { offset: "OnLine" } }, speed: 800, safe_z: 5, plunge_feed_rate: 120, z_step_down: 2, target_z_depth: -5, spindle_rpm: 12000, tool_diameter: 3 });
 export const disconnected: Status = { connected: false, state: "Disconnected", mpos: [0, 0, 0], wpos: [0, 0, 0], y2: null, homed: false, busy: false, connection: "" };

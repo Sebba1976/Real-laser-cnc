@@ -1,4 +1,52 @@
+use crate::models::SlaveAxis;
 use crate::{models::ControllerDialect, Error, Result};
+use serde::Serialize;
+
+#[derive(Clone, Debug, Default, Serialize, PartialEq)]
+pub struct LimitSwitches {
+    pub x: Option<bool>,
+    pub y1: Option<bool>,
+    pub y2: Option<bool>,
+    pub z: Option<bool>,
+}
+impl LimitSwitches {
+    pub fn any_triggered(&self) -> bool {
+        [self.x, self.y1, self.y2, self.z]
+            .into_iter()
+            .any(|v| v == Some(true))
+    }
+}
+/// Standard GRBL Pn is present only when inputs are asserted. Motor Y2 is
+/// unknown unless independently mapped to a reported A/B input. Lim is the
+/// simulator's explicit four-input extension, never inferred on real hardware.
+pub fn parse_limit_switches(line: &str, slave: SlaveAxis) -> Result<LimitSwitches> {
+    let fields = line.trim().trim_start_matches('<').trim_end_matches('>');
+    if let Some(bits) = fields.split('|').find_map(|s| s.strip_prefix("Lim:")) {
+        if bits.len() != 4 || !bits.bytes().all(|v| v == b'0' || v == b'1') {
+            return Err(Error::Invalid("invalid limit telemetry".into()));
+        }
+        let b = bits.as_bytes();
+        return Ok(LimitSwitches {
+            x: Some(b[0] == b'1'),
+            y1: Some(b[1] == b'1'),
+            y2: Some(b[2] == b'1'),
+            z: Some(b[3] == b'1'),
+        });
+    }
+    let Some(pins) = fields.split('|').find_map(|s| s.strip_prefix("Pn:")) else {
+        return Ok(LimitSwitches::default());
+    };
+    Ok(LimitSwitches {
+        x: Some(pins.contains('X')),
+        y1: Some(pins.contains('Y')),
+        z: Some(pins.contains('Z')),
+        y2: match slave {
+            SlaveAxis::A => pins.contains('A').then_some(true),
+            SlaveAxis::B => pins.contains('B').then_some(true),
+            SlaveAxis::Y2 => None,
+        },
+    })
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StatusReport {
@@ -127,6 +175,20 @@ pub fn parse_status(line: &str) -> Result<StatusReport> {
             result.machine_position = Some(w.iter().zip(offset).map(|(w, o)| w + o).collect())
         }
         _ => {}
+    }
+    if [
+        &result.machine_position,
+        &result.work_position,
+        &result.work_offset,
+    ]
+    .into_iter()
+    .flatten()
+    .flatten()
+    .any(|v| !v.is_finite())
+    {
+        return Err(Error::Invalid(
+            "non-finite derived status coordinate".into(),
+        ));
     }
     Ok(result)
 }

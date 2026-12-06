@@ -35,6 +35,10 @@ pub struct JobPreview {
     pub gcode: String,
     pub moves: Vec<ToolpathMove>,
     pub line_count: usize,
+    pub estimated_seconds: f64,
+    pub z_bounds: [f64; 2],
+    pub modes: Vec<String>,
+    pub soft_limits_validated: bool,
 }
 pub fn generate_job(
     profile: &MachineProfile,
@@ -55,6 +59,12 @@ pub fn generate_job(
     let mut programs = Vec::new();
     let mut moves = Vec::new();
     let mut gcode = String::new();
+    let mut known: [Option<f64>; 3] = [None; 3];
+    let mut estimated_seconds = 0.0;
+    let mut z_min = f64::INFINITY;
+    let mut z_max = f64::NEG_INFINITY;
+    let mut modes = Vec::new();
+    let mut feed = profile.max_feed_rate;
     for layer in layers.iter().filter(|l| l.enabled) {
         if layer.paths.is_empty() {
             return Err(Error::Invalid(format!("{} has no geometry", layer.name)));
@@ -69,31 +79,60 @@ pub fn generate_job(
         {
             return Err(Error::Invalid("job exceeds 200,000 commands".into()));
         }
-        let mut previous: Option<[f64; 3]> = None;
+        let mode = match layer.operation {
+            OperationLayer::Laser { .. } => "LASER",
+            OperationLayer::Cnc { .. } => "CNC SPINDLE",
+        }
+        .to_string();
+        if !modes.contains(&mode) {
+            modes.push(mode);
+        }
         // Preview is derived from the validated wire coordinates, including offsets
         // and depth passes. No independent frontend CAM implementation.
         for line in program.lines() {
             if !line.starts_with("G53 ") {
                 continue;
             }
-            let mut next = previous.unwrap_or([0.0; 3]);
+            let previous = match known {
+                [Some(x), Some(y), Some(z)] => Some([x, y, z]),
+                _ => None,
+            };
             for (i, key) in ['X', 'Y', 'Z'].iter().enumerate() {
                 if let Some(v) = line
                     .split_whitespace()
                     .find_map(|s| s.strip_prefix(*key).and_then(|s| s.parse::<f64>().ok()))
                 {
-                    next[i] = v;
+                    known[i] = Some(v);
+                    if i == 2 {
+                        z_min = z_min.min(v);
+                        z_max = z_max.max(v);
+                    }
                 }
             }
-            if let Some(from) = previous {
+            if let Some(f) = line
+                .split_whitespace()
+                .find_map(|s| s.strip_prefix('F').and_then(|s| s.parse::<f64>().ok()))
+            {
+                feed = f;
+            }
+            if let (Some(from), [Some(x), Some(y), Some(z)]) = (previous, known) {
+                let next = [x, y, z];
+                let rapid = line.contains(" G0 ");
+                let distance = from
+                    .iter()
+                    .zip(next)
+                    .map(|(a, b)| (b - a).powi(2))
+                    .sum::<f64>()
+                    .sqrt();
+                estimated_seconds +=
+                    distance / if rapid { profile.max_rapid_rate } else { feed } * 60.0;
                 moves.push(ToolpathMove {
                     layer_id: layer.id.clone(),
                     from,
                     to: next,
-                    rapid: line.contains(" G0 "),
+                    rapid,
                 });
             }
-            previous = Some(next);
         }
         // M2 ends a program in real controllers. Keep it only at the end of the
         // complete job, otherwise later layers would be skipped/reset by firmware.
@@ -113,6 +152,10 @@ pub fn generate_job(
             gcode,
             moves,
             line_count,
+            estimated_seconds,
+            z_bounds: [z_min, z_max],
+            modes,
+            soft_limits_validated: true,
         },
         programs,
     ))

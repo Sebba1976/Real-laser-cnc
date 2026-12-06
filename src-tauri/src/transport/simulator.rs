@@ -29,6 +29,7 @@ struct Queued {
     ready: tokio::time::Instant,
 }
 struct State {
+    limits: [bool; 4],
     incremental: bool,
     snapshot: SimulatorSnapshot,
     queue: VecDeque<Queued>,
@@ -49,6 +50,7 @@ impl VirtualControllerSimulator {
         Ok(Self {
             profile,
             state: Arc::new(Mutex::new(State {
+                limits: [false; 4],
                 incremental: false,
                 snapshot: SimulatorSnapshot {
                     x: 0.0,
@@ -92,6 +94,10 @@ impl VirtualControllerSimulator {
             return "error:9".into();
         }
         if line == "$H" {
+            if state.limits.iter().any(|v| *v) {
+                s.alarm = true;
+                return "ALARM:9".into();
+            }
             s.x = 0.0;
             s.z = 0.0;
             s.y1 = self.profile.dual_y.y1_pulloff_mm;
@@ -193,6 +199,17 @@ fn word(line: &str, key: char) -> Option<f64> {
 }
 #[async_trait]
 impl MachineTransport for VirtualControllerSimulator {
+    async fn set_simulated_limit(&self, axis: &str, triggered: bool) -> Result<()> {
+        let index = match axis {
+            "X" => 0,
+            "Y1" => 1,
+            "Y2" => 2,
+            "Z" => 3,
+            _ => return Err(Error::Invalid("unknown limit input".into())),
+        };
+        self.state.lock().unwrap().limits[index] = triggered;
+        Ok(())
+    }
     async fn write(&self, bytes: &[u8]) -> Result<()> {
         let text = std::str::from_utf8(bytes).map_err(|e| Error::Transport(e.to_string()))?;
         let mut state = self.state.lock().unwrap();
@@ -267,14 +284,14 @@ impl MachineTransport for VirtualControllerSimulator {
                     "Idle"
                 };
                 let response = format!(
-                    "<{state_name}|MPos:{:.4},{:.4},{:.4}|WPos:{:.4},{:.4},{:.4}|Y2:{:.4}>",
+                    "<{state_name}|MPos:{:.4},{:.4},{:.4}|WPos:{:.4},{:.4},{:.4}|Y2:{:.4}|Lim:{}{}{}{}>",
                     s.x,
                     s.y1,
                     s.z,
                     s.x - s.work_offset[0],
                     s.y1 - s.work_offset[1],
                     s.z - s.work_offset[2],
-                    s.y2
+                    s.y2,state.limits[0] as u8,state.limits[1] as u8,state.limits[2] as u8,state.limits[3] as u8
                 );
                 state.responses.push_back(response);
             }

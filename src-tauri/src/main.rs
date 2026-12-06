@@ -28,6 +28,8 @@ fn main() {
             commands::realtime_control,
             commands::send_mdi,
             commands::preview_job,
+            commands::preflight_job,
+            commands::set_simulator_limit,
             commands::parse_vectors,
             commands::import_vector_file,
             commands::load_profile,

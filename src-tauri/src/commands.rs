@@ -215,6 +215,24 @@ pub fn preview_job(
         .map_err(error)
 }
 #[tauri::command]
+pub fn preflight_job(
+    state: State<'_, AppState>,
+    layers: Vec<VectorLayer>,
+) -> Result<JobPreview, String> {
+    session(&state)?.preflight(&layers).map_err(error)
+}
+#[tauri::command]
+pub async fn set_simulator_limit(
+    state: State<'_, AppState>,
+    axis: String,
+    triggered: bool,
+) -> Result<(), String> {
+    session(&state)?
+        .set_simulated_limit(&axis, triggered)
+        .await
+        .map_err(error)
+}
+#[tauri::command]
 pub fn parse_vectors(filename: String, content: String) -> Result<Vec<VectorLayer>, String> {
     workspace::import_vectors(&filename, &content).map_err(error)
 }
