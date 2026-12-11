@@ -2,6 +2,7 @@
 pub mod cam;
 pub mod controller_settings;
 pub mod homing;
+pub mod laser_presets;
 pub mod machine;
 pub mod models;
 pub mod protocols;

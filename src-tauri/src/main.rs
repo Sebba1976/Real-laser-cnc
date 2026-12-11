@@ -38,7 +38,13 @@ fn main() {
             commands::load_profile,
             commands::save_profile,
             commands::update_calibration,
-            commands::export_gcode
+            commands::export_gcode,
+            commands::list_laser_presets,
+            commands::save_laser_preset,
+            commands::delete_laser_preset,
+            commands::import_laser_library,
+            commands::export_laser_library,
+            commands::apply_laser_preset
         ])
         .run(tauri::generate_context!())
         .expect("failed to start desktop shell");

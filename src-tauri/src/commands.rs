@@ -1,4 +1,5 @@
 //! Thin Tauri adapter. Geometry, validation and controller ownership live in core.
+use hybrid_cam_core::laser_presets::{self, LaserPreset, MachineScope, PresetLibrary};
 use hybrid_cam_core::{
     machine::{MachineEvent, MachineSession, MachineStatus},
     models::MachineProfile,
@@ -7,13 +8,14 @@ use hybrid_cam_core::{
 };
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::Mutex as AsyncMutex;
 
 #[derive(Default)]
 pub struct AppState {
     session: Mutex<Option<Arc<MachineSession>>>,
     connection_lock: AsyncMutex<()>,
+    library_lock: Mutex<()>,
 }
 fn error(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -343,4 +345,136 @@ pub async fn export_gcode(
     };
     file.write(preview.gcode.as_bytes()).await.map_err(error)?;
     Ok(true)
+}
+
+fn library_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    Ok(app
+        .path()
+        .app_config_dir()
+        .map_err(error)?
+        .join("laser-presets.json"))
+}
+fn read_library(app: &AppHandle) -> Result<PresetLibrary, String> {
+    let path = library_path(app)?;
+    if std::fs::metadata(&path)
+        .map(|m| m.len() > laser_presets::MAX_LIBRARY_BYTES as u64)
+        .unwrap_or(false)
+    {
+        return Err("Stored laser library exceeds 1 MiB".into());
+    }
+    match std::fs::read(path) {
+        Ok(bytes) => PresetLibrary::parse(&bytes).map_err(error),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(PresetLibrary::default()),
+        Err(e) => Err(error(e)),
+    }
+}
+fn write_library(app: &AppHandle, library: &PresetLibrary) -> Result<(), String> {
+    let bytes = library.to_json().map_err(error)?;
+    let path = library_path(app)?;
+    let directory = path.parent().ok_or("No app configuration directory")?;
+    std::fs::create_dir_all(directory).map_err(error)?;
+    let temporary = directory.join(format!("laser-presets-{}.tmp", std::process::id()));
+    std::fs::write(&temporary, bytes).map_err(error)?;
+    if let Err(e) = std::fs::rename(&temporary, &path) {
+        let _ = std::fs::remove_file(&temporary);
+        return Err(error(e));
+    }
+    Ok(())
+}
+fn all_presets(library: PresetLibrary) -> Result<Vec<LaserPreset>, String> {
+    let mut presets = laser_presets::examples().map_err(error)?.presets;
+    presets.extend(library.presets);
+    Ok(presets)
+}
+#[tauri::command]
+pub fn list_laser_presets(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<LaserPreset>, String> {
+    let _guard = state.library_lock.lock().unwrap();
+    all_presets(read_library(&app)?)
+}
+#[tauri::command]
+pub fn save_laser_preset(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    mut preset: LaserPreset,
+    bind_profile: Option<MachineProfile>,
+) -> Result<Vec<LaserPreset>, String> {
+    if let Some(p) = bind_profile {
+        p.validate().map_err(error)?;
+        preset.machine_scope = Some(MachineScope::from_profile(&p));
+    } else {
+        preset.machine_scope = None;
+    }
+    let _guard = state.library_lock.lock().unwrap();
+    let mut library = read_library(&app)?;
+    library.upsert(preset).map_err(error)?;
+    write_library(&app, &library)?;
+    all_presets(library)
+}
+#[tauri::command]
+pub fn delete_laser_preset(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<Vec<LaserPreset>, String> {
+    if id.starts_with("builtin-") {
+        return Err("Example templates cannot be deleted".into());
+    }
+    let _guard = state.library_lock.lock().unwrap();
+    let mut library = read_library(&app)?;
+    library.presets.retain(|p| p.id != id);
+    write_library(&app, &library)?;
+    all_presets(library)
+}
+#[tauri::command]
+pub fn import_laser_library(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    content: String,
+) -> Result<Vec<LaserPreset>, String> {
+    let incoming = PresetLibrary::parse(content.as_bytes()).map_err(error)?;
+    let _guard = state.library_lock.lock().unwrap();
+    let library = read_library(&app)?.merged(incoming).map_err(error)?;
+    write_library(&app, &library)?;
+    all_presets(library)
+}
+#[tauri::command]
+pub async fn export_laser_library(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let bytes = {
+        let _guard = state.library_lock.lock().unwrap();
+        read_library(&app)?.to_json().map_err(error)?
+    };
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .set_file_name("laser-presets.json")
+        .add_filter("Laser preset library", &["json"])
+        .save_file()
+        .await
+    else {
+        return Ok(false);
+    };
+    file.write(&bytes).await.map_err(error)?;
+    Ok(true)
+}
+#[tauri::command]
+pub fn apply_laser_preset(
+    state: State<'_, AppState>,
+    profile: MachineProfile,
+    layer: VectorLayer,
+    preset: LaserPreset,
+) -> Result<VectorLayer, String> {
+    let active = state.session.lock().unwrap().clone();
+    if active.as_ref().is_some_and(|s| s.status().busy) {
+        return Err("Finish the current machine operation before applying a preset".into());
+    }
+    let profile = active
+        .as_ref()
+        .filter(|s| s.status().connected)
+        .map(|s| &s.profile)
+        .unwrap_or(&profile);
+    preset.apply(profile, &layer).map_err(error)
 }

@@ -199,7 +199,19 @@ DXF import supports ASCII LINE, LWPOLYLINE, POLYLINE/VERTEX, CIRCLE and ARC. Sup
 
 Rectangle, Circle and Line tools create geometry by dragging in 2D. A new path is appended to the selected layer, or creates a new laser layer if none is selected. Check the layer after drawing; primitives do not automatically get separate machining settings. Select / Pan lets you select a shape or drag vertex handles. Grid snapping and endpoint snapping affect placement/editing, not the real machine's position accuracy.
 
-### Laser layers
+### Laser profile library and preset layers
+
+Use **Laser profile library** in Cuts / Layers to apply and save reusable laser recipes. The palette provides shortcuts to saved profiles and four example templates: line cut, multi-pass cut, vector engrave and score/mark. Their warm/cool colors distinguish starting operation types and remain editable. Examples are not calibrated material recipes.
+
+Select imported artwork's layer and choose **Apply to selected layer** to copy recipe settings and color without changing its name or geometry. **New preset layer** creates an empty layer for drawing; it starts disabled and enables when the first shape is drawn. **Copy geometry to preset layer** makes a separate operation from existing paths. Use **Earlier/Later** to set the real output order, for example engraving before a final cut.
+
+Configure tested layer settings, then use **Create from selected layer** and **Save as new profile**. Store a name, material, optional thickness and notes. Thickness is descriptive metadata, not a Z command. A machine restriction can prevent accidentally applying another machine's recipe. Removing that restriction or saving for another machine requires reviewing the actual settings first.
+
+**Update stored profile** changes the saved recipe without changing existing job layers. Layer edits do not update the saved recipe either. Custom profiles are saved automatically and survive restart. Export/import library JSON to transfer them to another computer; import merges matching recipe identifiers. This is separate from the machine-profile file and does not save project geometry. Built-in templates are read-only; save a new copy to customize them.
+
+All speeds are mm/min. Multiply mm/s values from another application by 60 before entering them here. Vector engraving follows outlines; it does not provide LightBurn Fill, Offset Fill or image raster engraving. LightBurn `.clb` files are not accepted as this app's library JSON. See [Laser profiles and LightBurn workflow research](laser-presets-and-lightburn.md) for the researched options and supported workflow.
+
+### Laser layer settings
 
 Enable the layer, choose Laser, then Cut or Engrave. Set Speed in mm/min, Max power from 0–100%, integer Passes, absolute Focus Z, and M4 dynamic or M3 constant power as supported by the commissioned controller. Both operations follow the supplied vector paths. Confirm power scaling, focus and safe material settings independently. The generator turns output off for positioning and ends paths with M5; this does not replace physical interlocks.
 
@@ -317,6 +329,9 @@ If motion or output is hazardous, make the machine safe first. Preserve the exac
 | Unlock succeeds but Run is still disabled | Unlock is not homing. Resolve the original fault and perform Home & Square again. |
 | Profile changes do not affect the connection | Disconnect, Apply the intended profile, Save it, then reconnect. Editing a file on disk alone does not update an existing machine session. |
 | Artwork/settings disappeared after restart | The app currently has no project persistence. Reimport original vectors and recreate recorded layer settings. Profile JSON does not contain the job. |
+| Laser recipe will not apply | Check machine restriction, fitted Laser/Z choices, speed ceiling, focus and geometry bounds. Applying validates against the active profile. Review a recipe before saving a copy for a different machine. |
+| Laser library import rejected | Use this app's versioned JSON library, maximum 1 MiB / 256 custom profiles. Unsupported modes/options, invalid parameters and LightBurn `.clb` files are rejected. Keep the original library and transfer supported settings manually. |
+| Saved recipe changed but a layer did not | Expected: recipes are copied, not linked. Explicitly apply the updated profile, then regenerate the preview. Library persistence does not save project geometry. |
 | Console stopped showing an earlier error | The console is bounded to 500 lines. Reproduce safely in Simulator when possible and copy relevant lines before they roll out. |
 
 When reporting a problem, include the build/version, operating system, connection kind, controller board/firmware, sanitized profile JSON, smallest failing SVG/DXF, enabled layer settings, exact steps, expected/actual result and console excerpt. State whether it reproduces in Simulator. Remove credentials or private network details before publishing logs.

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "presets": [
+    {"id":"builtin-line-cut","name":"Line cut — example","material":"Examples (not material-tested)","thickness_mm":null,"notes":"Starting template only. Establish speed, power and passes with a material test on your own laser.","color":"#f87171","machine_scope":null,"operation":{"mode":"laser","kind":"Cut","power_percent":25,"speed":1000,"passes":1,"z_focus_offset":0,"power_mode":"Dynamic"}},
+    {"id":"builtin-multipass-cut","name":"Multi-pass cut — example","material":"Examples (not material-tested)","thickness_mm":null,"notes":"Three passes over vector outlines. This is not a certified recipe for a particular material or thickness.","color":"#fb923c","machine_scope":null,"operation":{"mode":"laser","kind":"Cut","power_percent":25,"speed":600,"passes":3,"z_focus_offset":0,"power_mode":"Dynamic"}},
+    {"id":"builtin-line-engrave","name":"Vector engrave — example","material":"Examples (not material-tested)","thickness_mm":null,"notes":"Engraves vector outlines; does not hatch-fill closed shapes or raster images. Test on your own machine and material.","color":"#38bdf8","machine_scope":null,"operation":{"mode":"laser","kind":"Engrave","power_percent":10,"speed":1500,"passes":1,"z_focus_offset":0,"power_mode":"Dynamic"}},
+    {"id":"builtin-score","name":"Score / mark — example","material":"Examples (not material-tested)","thickness_mm":null,"notes":"Light vector marking starting template, not a guaranteed non-cutting or eye-safe output level.","color":"#a78bfa","machine_scope":null,"operation":{"mode":"laser","kind":"Engrave","power_percent":5,"speed":2000,"passes":1,"z_focus_offset":0,"power_mode":"Dynamic"}}
+  ]
+}

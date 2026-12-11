@@ -17,6 +17,11 @@ export type Laser = { mode: "laser"; kind: "Cut" | "Engrave"; power_percent: num
 export type Cnc = { mode: "cnc"; kind: CncKind; speed: number; safe_z: number; plunge_feed_rate: number; z_step_down: number; target_z_depth: number; spindle_rpm: number; tool_diameter: number };
 export type Operation = Laser | Cnc;
 export interface Layer { id: string; name: string; color: string; enabled: boolean; paths: Path[]; operation: Operation }
+export interface MachinePresetScope { name:string;dialect:Profile['dialect'];x_max:number;y_max:number;z_min:number;z_max:number;max_feed_rate:number;has_z_axis:boolean }
+export interface LaserPreset { id:string;name:string;material:string;thickness_mm:number|null;notes:string;color:string;machine_scope:MachinePresetScope|null;operation:Laser }
+export type PresetTarget='selected'|'new'|'copy';
+export const scopeForProfile=(p:Profile):MachinePresetScope=>({name:p.name,dialect:p.dialect,x_max:p.x_max,y_max:p.y_max,z_min:p.z_min,z_max:p.z_max,max_feed_rate:p.max_feed_rate,has_z_axis:p.machine_options.has_z_axis});
+export const laserColor=(kind:Laser['kind'])=>kind==='Cut'?'#f87171':'#38bdf8';
 export interface LimitSwitches { x: boolean | null; y1: boolean | null; y2: boolean | null; z: boolean | null }
 export interface Status { connected: boolean; state: string; mpos: [number, number, number]; wpos: [number, number, number]; y2: number | null; homed: boolean; busy: boolean; connection: string; limits?: LimitSwitches; limits_sampled_at_ms?: number | null }
 export interface ConsoleLine { direction: string; line: string }

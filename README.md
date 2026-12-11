@@ -35,3 +35,9 @@ laser preset supports shared Y motors without independent squaring. Laser alignm
 offers bounded centering pulses and rectangle/outline frames of all or selected
 items, with firmware power-scale checks. See the Operator Manual for commissioning
 requirements and the distinction between recorded E-stop wiring and firmware setup.
+
+The [laser profile library and LightBurn workflow notes](docs/laser-presets-and-lightburn.md)
+cover color-coded cut/engrave recipes, create-from-layer, machine restrictions,
+portable JSON libraries and explicit operation ordering. Profiles are copied into
+layers; editing a saved recipe never silently modifies a job. Current engraving
+is vector-outline engraving; fill/image modes require additional CAM support.

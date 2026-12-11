@@ -26,7 +26,7 @@ pub fn import_vectors(filename: &str, content: &str) -> Result<Vec<VectorLayer>>
         return Err(invalid("choose an SVG or ASCII DXF file"));
     };
     let palette = [
-        "#2563eb", "#dc2626", "#16a34a", "#9333ea", "#d97706", "#0891b2",
+        "#f87171", "#fb923c", "#fbbf24", "#fb7185", "#f97316", "#fca5a5",
     ];
     let mut layers = Vec::new();
     let mut count = 0;
