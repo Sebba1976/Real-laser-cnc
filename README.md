@@ -27,3 +27,11 @@ Successful pushes to `main` publish an active prerelease named
 [Latest Build](https://github.com/Sebba1976/Real-laser-cnc/releases/tag/latest-build).
 The Windows installer includes the workshop interface. Start with the Simulator
 to verify workflows. Hardware configuration verification is required before homing.
+
+Machine Setup can read the controller's stored `$$` / `$I` settings and propose a
+profile update for review while disconnected. Installed laser/spindle, Z-axis and
+physical E-stop wiring choices are explicit profile settings. The GRBL 1.1 XY
+laser preset supports shared Y motors without independent squaring. Laser alignment
+offers bounded centering pulses and rectangle/outline frames of all or selected
+items, with firmware power-scale checks. See the Operator Manual for commissioning
+requirements and the distinction between recorded E-stop wiring and firmware setup.

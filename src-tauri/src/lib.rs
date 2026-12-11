@@ -1,5 +1,6 @@
 //! UI-independent CAM engine. All internal distances and feeds use millimetres.
 pub mod cam;
+pub mod controller_settings;
 pub mod homing;
 pub mod machine;
 pub mod models;

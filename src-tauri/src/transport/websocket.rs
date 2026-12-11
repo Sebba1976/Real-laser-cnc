@@ -51,6 +51,12 @@ impl WebSocketTransport {
 }
 #[async_trait]
 impl MachineTransport for WebSocketTransport {
+    async fn close(&self) -> Result<()> {
+        tokio::time::timeout(Duration::from_millis(250), self.writer.lock().await.close())
+            .await
+            .map_err(|_| Error::Timeout)?
+            .map_err(|e| Error::Transport(e.to_string()))
+    }
     async fn write(&self, bytes: &[u8]) -> Result<()> {
         self.send(bytes).await
     }
@@ -83,6 +89,16 @@ impl MachineTransport for WebSocketTransport {
             }
             while let Some(end) = reader.partial.find('\n') {
                 let line: String = reader.partial.drain(..=end).collect();
+                reader.lines.push_back(line.trim().into());
+            }
+            // Some controller gateways send each status/ack as a complete WS
+            // message without CRLF. Keep incomplete prefixes across messages.
+            let tail = reader.partial.trim();
+            if (tail.starts_with('<') && tail.ends_with('>'))
+                || tail == "ok"
+                || tail.starts_with("error:") && tail[6..].bytes().all(|b| b.is_ascii_digit())
+            {
+                let line = std::mem::take(&mut reader.partial);
                 reader.lines.push_back(line.trim().into());
             }
         }

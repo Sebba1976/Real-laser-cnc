@@ -25,6 +25,10 @@ pub use websocket::WebSocketTransport;
 /// so real-time requests can interrupt receive waits.
 #[async_trait]
 pub trait MachineTransport: Send + Sync {
+    /// Release hardware handles even when an interrupted operation still owns an Arc.
+    async fn close(&self) -> Result<()> {
+        Ok(())
+    }
     /// Diagnostic input injection is deliberately unsupported on hardware.
     async fn set_simulated_limit(&self, _axis: &str, _triggered: bool) -> Result<()> {
         Err(Error::Unsupported(
@@ -198,7 +202,7 @@ impl Streamer {
                 held,
             },
             _worker: worker,
-            response_timeout: Duration::from_secs(5),
+            response_timeout: Duration::from_secs(30),
         })
     }
     pub fn realtime_handle(&self) -> RealtimeHandle {

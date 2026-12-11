@@ -1,4 +1,5 @@
 use crate::{models::*, Error, Result};
+pub mod laser_assist;
 
 /// Constructible only by this generator: validated absolute machine coordinates,
 /// G21 millimetres, no user-supplied raw G-code or mutable line access.
@@ -30,7 +31,15 @@ fn move_to(
     let rounded = |v: f64| (v * 10000.0).round() / 10000.0;
     p.check(rounded(point.x), rounded(point.y), rounded(z))?;
     // G53 prevents a stale work offset from invalidating the machine-space bounds.
-    let mut line = format!("G53 {kind} X{:.4} Y{:.4} Z{z:.4}", point.x, point.y);
+    if !p.machine_options.has_z_axis && z != 0.0 {
+        return Err(Error::Invalid(
+            "this machine has no Z axis; focus must be zero".into(),
+        ));
+    }
+    let mut line = format!("G53 {kind} X{:.4} Y{:.4}", point.x, point.y);
+    if p.machine_options.has_z_axis {
+        line.push_str(&format!(" Z{z:.4}"));
+    }
     if let Some(f) = feed {
         p.feed(f)?;
         positive("serialized feed", rounded(f))?;
@@ -46,6 +55,21 @@ pub fn generate(
     layer: &OperationLayer,
 ) -> Result<ValidatedProgram> {
     profile.validate()?;
+    match layer {
+        OperationLayer::Laser { .. } if !profile.machine_options.laser_enabled => {
+            return Err(Error::Invalid(
+                "laser is not enabled in machine settings".into(),
+            ))
+        }
+        OperationLayer::Cnc { .. }
+            if !profile.machine_options.spindle_enabled || !profile.machine_options.has_z_axis =>
+        {
+            return Err(Error::Invalid(
+                "CNC requires an enabled spindle and a fitted Z axis".into(),
+            ))
+        }
+        _ => {}
+    }
     if paths.is_empty() || paths.iter().any(|p| p.is_empty()) {
         return Err(Error::Invalid("empty geometry".into()));
     }

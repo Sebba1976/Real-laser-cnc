@@ -51,6 +51,31 @@ pub struct DualYSquaringConfig {
     pub independent_axis_homing_verified: bool,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MachineOptions {
+    pub laser_enabled: bool,
+    pub spindle_enabled: bool,
+    pub has_z_axis: bool,
+    pub estop_connected: bool,
+    pub estop_contact: EstopContact,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum EstopContact {
+    NO,
+    NC,
+}
+impl Default for MachineOptions {
+    fn default() -> Self {
+        Self {
+            laser_enabled: true,
+            spindle_enabled: true,
+            has_z_axis: true,
+            estop_connected: false,
+            estop_contact: EstopContact::NC,
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MachineProfile {
     pub name: String,
     pub x_max: f64,
@@ -64,6 +89,8 @@ pub struct MachineProfile {
     pub max_spindle_rpm: u32,
     pub dialect: ControllerDialect,
     pub dual_y: DualYSquaringConfig,
+    #[serde(default)]
+    pub machine_options: MachineOptions,
 }
 impl MachineProfile {
     pub fn validate(&self) -> Result<()> {

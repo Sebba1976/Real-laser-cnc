@@ -168,6 +168,38 @@ pub async fn home_square(state: State<'_, AppState>) -> Result<(), String> {
     session(&state)?.home().await.map_err(error)
 }
 #[tauri::command]
+pub async fn read_controller_settings(
+    state: State<'_, AppState>,
+) -> Result<hybrid_cam_core::controller_settings::ControllerSettings, String> {
+    session(&state)?.read_settings().await.map_err(error)
+}
+#[tauri::command]
+pub fn profile_from_controller_settings(
+    profile: MachineProfile,
+    settings: hybrid_cam_core::controller_settings::ControllerSettings,
+) -> Result<MachineProfile, String> {
+    settings.suggested_profile(&profile).map_err(error)
+}
+#[tauri::command]
+pub async fn laser_assist(
+    state: State<'_, AppState>,
+    layers: Vec<VectorLayer>,
+    request: Option<hybrid_cam_core::cam::laser_assist::FrameRequest>,
+    power_percent: f64,
+    seconds: f64,
+    acknowledged: bool,
+) -> Result<(), String> {
+    if !acknowledged {
+        return Err(
+            "Confirm laser output scale, guarded area and material before alignment".into(),
+        );
+    }
+    session(&state)?
+        .laser_assist(&layers, request.as_ref(), power_percent, seconds)
+        .await
+        .map_err(error)
+}
+#[tauri::command]
 pub async fn jog_machine(
     state: State<'_, AppState>,
     axis: String,

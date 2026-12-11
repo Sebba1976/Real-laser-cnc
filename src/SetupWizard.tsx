@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Profile, Status } from "./types";
+import type { Profile, Status, ControllerSettings } from "./types";
 import { NumberField } from "./LayerEditor";
 import { useDialogFocus } from "./useDialogFocus";
 export type SetupSection="profile"|"switches"|"calibration";
-type Props={value:Profile;error?:string;status:Status;pending:boolean;initialSection:SetupSection;onClose:()=>void;onApply:(p:Profile)=>Promise<void>;onConnect:()=>Promise<void>;onAction:(cmd:string,args?:Record<string,unknown>,long?:boolean)=>Promise<void>};
+type Props={value:Profile;error?:string;status:Status;pending:boolean;initialSection:SetupSection;onClose:()=>void;onApply:(p:Profile)=>Promise<void>;onConnect:()=>Promise<void>;onAction:(cmd:string,args?:Record<string,unknown>,long?:boolean)=>Promise<void>;controllerSettings:ControllerSettings|null;onReadSettings:()=>Promise<void>};
 const signals=[['X','x'],['Y1','y1'],['Y2','y2'],['Z','z']] as const;
-export function SetupWizard({value,error,status,pending,initialSection,onClose,onApply,onConnect,onAction}:Props) {
+export function SetupWizard({value,error,status,pending,initialSection,onClose,onApply,onConnect,onAction,controllerSettings,onReadSettings}:Props) {
   const [p,set]=useState<Profile>(()=>structuredClone(value)),[section,setSection]=useState(initialSection);
   const [proof,setProof]=useState<Record<string,{pressed:boolean;released:boolean}>>({});
   const [cycle,setCycle]=useState(""),[cycleError,setCycleError]=useState("");
@@ -29,6 +29,8 @@ export function SetupWizard({value,error,status,pending,initialSection,onClose,o
   const patch=(v:Partial<Profile>)=>set({...p,...v,dual_y:v.dialect&&v.dialect!==p.dialect?{...p.dual_y,firmware_calibration_verified:false,independent_axis_homing_verified:false}:p.dual_y});
   const dual=(v:Partial<Profile['dual_y']>)=>set({...p,dual_y:{...p.dual_y,...(v.slave_axis_letter&&v.slave_axis_letter!==p.dual_y.slave_axis_letter?{firmware_calibration_verified:false,independent_axis_homing_verified:false}:{}),...v}});
   const unknown=signals.some(([,key])=>limits[key]===null);
+  const options=(v:Partial<Profile['machine_options']>)=>set({...p,machine_options:{...p.machine_options,...v}});
+  const useReadback=async()=>{try{set(await invoke<Profile>('profile_from_controller_settings',{profile:p,settings:controllerSettings}));setCycleError('');}catch(e){setCycleError(String(e));}};
   const released=fresh&&!signals.some(([,key])=>limits[key]===true)&&(!unknown||checkedUnknown);
   const difference=p.dual_y.y2_pulloff_mm-p.dual_y.y1_pulloff_mm;
   const slope=Number.isFinite(difference)?Math.max(-28,Math.min(28,difference*22)):0;
@@ -49,11 +51,23 @@ export function SetupWizard({value,error,status,pending,initialSection,onClose,o
     <div className="setup-connection"><span><span className={`status-dot ${status.state.toLowerCase()}`}/>{status.connected?`${status.connection} · ${status.state.toUpperCase()}`:'Disconnected'}</span><button disabled={busy||(!status.connected&&dirty)} onClick={()=>void onConnect()}>{status.connected?'Disconnect to edit':'Connect selected machine'}</button></div>
     {(error||cycleError)&&<p className="notice" role="alert">{cycleError||error}</p>}
     <div className="setup-body">
+    <section className="controller-readback"><h3>Settings uploaded to controller</h3><button disabled={!status.connected||busy} onClick={()=>void onReadSettings()}>Read controller settings</button>
+      {controllerSettings&&<><p className="hint">{controllerSettings.firmware.join(' · ')} · {Object.keys(controllerSettings.values).length} settings read. Import is a proposal; disconnect, review, Apply and save before reconnecting.</p><button disabled={status.connected||busy} onClick={()=>void useReadback()}>Use read settings in profile</button><details><summary>Readback values and warnings</summary><pre className="settings-values">{Object.entries(controllerSettings.values).map(([k,v])=>`$${k}=${v}`).join('\n')}</pre>{controllerSettings.warnings.map((w,i)=><p className="hint" key={i}>{w}</p>)}</details></>}
+    </section>
     {section==='profile'&&<fieldset disabled={status.connected||busy}><label className="field"><span>Name</span><input value={p.name} onChange={e=>patch({name:e.target.value})}/></label><div className="field-grid">
       <label className="field"><span>Controller dialect</span><select value={p.dialect} onChange={e=>patch({dialect:e.target.value as Profile['dialect']})}><option value="grblhal">grblHAL</option><option value="fluidnc">FluidNC</option><option value="grbl_1_1">GRBL 1.1</option></select></label>
       <label className="field"><span>Origin corner (layout metadata)</span><select value={p.origin_corner} onChange={e=>patch({origin_corner:e.target.value as Profile['origin_corner']})}>{['front_left','front_right','rear_left','rear_right'].map(v=><option key={v}>{v}</option>)}</select></label>
       {([['Bed X max (mm)','x_max'],['Bed Y max (mm)','y_max'],['Z min (mm)','z_min'],['Z max (mm)','z_max'],['Max feed (mm/min)','max_feed_rate'],['Max rapid (mm/min)','max_rapid_rate'],['Max spindle (RPM)','max_spindle_rpm']] as const).map(([label,key])=><NumberField key={key} label={label} value={p[key]} onChange={v=>patch({[key]:v})}/>)}
-    </div>{calibration}</fieldset>}
+    </div><section className="machine-capabilities"><h3>Installed machine equipment</h3>
+      <button onClick={()=>set({...p,name:'GRBL 1.1 XY laser (shared Y)',dialect:'grbl_1_1',machine_options:{...p.machine_options,laser_enabled:true,spindle_enabled:false,has_z_axis:false},dual_y:{...p.dual_y,has_dual_y:true,squaring_mode:'Disabled',firmware_calibration_verified:false,independent_axis_homing_verified:false}})}>Use GRBL 1.1 XY laser preset</button>
+      <label className="check"><input type="checkbox" checked={p.machine_options.laser_enabled} onChange={e=>options({laser_enabled:e.target.checked})}/>Laser module fitted</label>
+      <label className="check"><input type="checkbox" checked={p.machine_options.spindle_enabled} onChange={e=>options({spindle_enabled:e.target.checked})}/>Spindle fitted</label>
+      <label className="check"><input type="checkbox" checked={p.machine_options.has_z_axis} onChange={e=>options({has_z_axis:e.target.checked})}/>Z axis fitted</label>
+      <label className="check"><input type="checkbox" checked={p.machine_options.estop_connected} onChange={e=>options({estop_connected:e.target.checked})}/>Physical E-stop connected</label>
+      <label className="field"><span>Physical E-stop contact</span><select aria-label="Physical E-stop contact" value={p.machine_options.estop_contact} onChange={e=>options({estop_contact:e.target.value as 'NO'|'NC'})}><option value="NC">NC — normally closed</option><option value="NO">NO — normally open</option></select></label>
+      <p className="hint">E-stop choices record your wiring; they do not invert controller pins, disable alarms or prove a safety circuit. Set and verify physical input polarity in the board/firmware configuration. Standard GRBL often uses Reset or independent power isolation, not a dedicated E-stop input.</p>
+      <p className="hint">XY laser preset disables independent squaring and Z commands. Configure firmware for XY-only homing if it would otherwise seek a missing Z switch. Two X-end switches may share one reported X input; a shared Y drive is not independently squareable.</p>
+    </section>{calibration}</fieldset>}
     {section==='switches'&&<><div className="section-intro"><h3>Press → observe → release</h3><p>Check each switch by hand with the machine stationary. A completed check requires both a triggered and a released signal in this session.</p></div>
       <div className="switch-grid">{signals.map(([axis,key])=>{const signal=fresh?limits[key]:null;const passed=proof[axis]?.released;return <div className={`switch-card ${signal===true?'triggered':''}`} key={axis} data-testid={`limit-${axis}`}><header><strong>{axis}</strong><span className={`signal ${signal===true?'triggered':signal===false?'clear':'unknown'}`}>{signal===true?'TRIGGERED':signal===false?'RELEASED':'UNREPORTED'}</span></header><p>{passed?'✓ Press & release verified':proof[axis]?.pressed?'Release the switch to finish':'Waiting for press / release'}</p>{status.connection==='Simulator'&&<button disabled={!fresh||busy} onClick={()=>void onAction('set_simulator_limit',{axis,triggered:signal!==true},true)}>{signal===true?'Release':'Press'} {axis} (simulate)</button>}</div>;})}</div>
       <p className="hint">Live telemetry · 8 Hz. Unreported inputs cannot be verified here. Standard GRBL often reports only shared Y, so independent Y2 requires controller/driver telemetry. No switch input is inferred from motor position.</p>

@@ -29,6 +29,7 @@ struct Queued {
     ready: tokio::time::Instant,
 }
 struct State {
+    dwell_until: Option<tokio::time::Instant>,
     limits: [bool; 4],
     incremental: bool,
     snapshot: SimulatorSnapshot,
@@ -50,6 +51,7 @@ impl VirtualControllerSimulator {
         Ok(Self {
             profile,
             state: Arc::new(Mutex::new(State {
+                dwell_until: None,
                 limits: [false; 4],
                 incremental: false,
                 snapshot: SimulatorSnapshot {
@@ -86,6 +88,44 @@ impl VirtualControllerSimulator {
     }
     fn execute(&self, state: &mut State, line: &str) -> String {
         let s = &mut state.snapshot;
+        if line == "$$" {
+            for setting in [
+                "$13=0".to_string(),
+                "$30=1000".into(),
+                "$31=0".into(),
+                format!("$32={}", u8::from(s.laser_mode)),
+                format!("$130={}", self.profile.x_max),
+                format!("$131={}", self.profile.y_max),
+                format!("$110={}", self.profile.max_feed_rate),
+                format!("$111={}", self.profile.max_feed_rate),
+            ] {
+                state.responses.push_back(setting);
+            }
+            state.responses.push_back("ok".into());
+            return state.responses.pop_front().unwrap();
+        }
+        if line == "$I" {
+            state.responses.push_back("ok".into());
+            return match self.profile.dialect {
+                crate::models::ControllerDialect::GrblHal => {
+                    "[VER:1.1h.grblHAL:VirtualControllerSimulator]"
+                }
+                crate::models::ControllerDialect::FluidNc => {
+                    "[VER:3.0:FluidNC VirtualControllerSimulator]"
+                }
+                crate::models::ControllerDialect::Grbl1_1 => {
+                    "[VER:1.1h:VirtualControllerSimulator]"
+                }
+            }
+            .into();
+        }
+        if line.starts_with("G4 P") {
+            state.dwell_until = Some(
+                tokio::time::Instant::now()
+                    + Duration::from_secs_f64(word(line, 'P').unwrap_or(0.0)),
+            );
+            return "ok".into();
+        }
         if line == "$X" {
             s.alarm = false;
             return "ok".into();
@@ -237,6 +277,9 @@ impl MachineTransport for VirtualControllerSimulator {
                 }
                 if !state.snapshot.held
                     && state
+                        .dwell_until
+                        .is_none_or(|until| until <= tokio::time::Instant::now())
+                    && state
                         .queue
                         .front()
                         .is_some_and(|q| q.ready <= tokio::time::Instant::now())
@@ -255,6 +298,7 @@ impl MachineTransport for VirtualControllerSimulator {
         let mut state = self.state.lock().unwrap();
         match byte {
             0x18 => {
+                state.dwell_until = None;
                 state.queue.clear();
                 state.responses.clear();
                 state.used = 0;

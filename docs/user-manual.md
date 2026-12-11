@@ -104,6 +104,10 @@ Verify the physical emergency stop, guards, spindle/laser shutdown and probe cir
 
 The controller must report coordinates in millimetres (for standard GRBL, `$13=0`; check the equivalent for your firmware). Configure compatible real-time position/status reporting. Verify the actual machine-coordinate range, with the installed tool reference, against section 1. A profile cannot correct firmware direction, travel, output scaling or coordinate conventions.
 
+The app reads `$$` and `$I` after connection. In Machine Setup, use **Read controller settings** to refresh these actual stored settings. A rejected read displays the controller error without automatically resetting an otherwise idle connection. To import the values, disconnect, open Machine profile and choose **Use read settings in profile**. Review the proposed X/Y travel, feed/rapid ceiling, S maximum and detected dialect, then Apply profile, Save and reconnect. Missing values retain previous fields. No controller settings are overwritten.
+
+Readback does not infer coordinate origins, installed Z hardware, motor cloning, independent switches, E-stop wiring or squaring calibration. Numeric travel size is not proof of compatible machine coordinates. Set those installation choices manually and retain the commissioning checks above.
+
 ### 4.2 Create a distinct profile
 
 1. Disconnect before editing. Load `configs/default_hybrid_cnc.json` as a starting structure or edit the selected profile. Give the profile a unique machine name.
@@ -125,6 +129,16 @@ The controller must report coordinates in millimetres (for standard GRBL, `$13=0
 | Pull-offs / squaring feed | Verified distances and feed for the selected method; not generic settings to copy from the sample. |
 
 The sample's 2.00/2.15 mm pull-offs, dimensions and rates are examples only. The sample JSON intentionally starts with both hardware verification flags false. Profile JSON `units` should remain `mm` for this workflow.
+
+### XY laser machines and installed equipment
+
+For a GRBL 1.1 machine with a laser, shared Y drive and no Z motor, select **Use GRBL 1.1 XY laser preset** in Machine profile. It enables Laser module fitted, disables Spindle fitted and Z axis fitted, and selects ordinary homing with independent squaring Disabled. Review actual dimensions from controller readback. Without Z hardware, CNC, Z jog and probing are rejected; Focus Z must be zero and generated laser motion omits Z words.
+
+Firmware must itself support XY-only homing. The preset cannot change a GRBL build that would otherwise seek a missing Z switch. Two switches at opposite ends of X may share one reported X input. A single Y switch and cloned Y motors do not permit independent Y1/Y2 squaring.
+
+For this preset, the main homing button reads **Home machine ($H)**. Home & Square Gantry is used when an independent squaring method is configured.
+
+Tick **Laser module fitted** and/or **Spindle fitted** to describe commissioned equipment. Set **Physical E-stop connected** and **Physical E-stop contact: NO/NC** manually. These save installation records; they do not invert pins, disable alarms or prove the safety circuit. Standard GRBL has no universal runtime E-stop polarity setting. Verify the board's Reset/power-isolation circuit separately. For grblHAL, consult its driver-specific input masks rather than copying another board's settings. Unticking E-stop connected never bypasses an active alarm or disables the application's soft-reset button.
 
 ### 4.3 Connect safely
 
@@ -193,6 +207,8 @@ Enable the layer, choose Laser, then Cut or Engrave. Set Speed in mm/min, Max po
 
 Choose CNC and an operation. Switching Laser/CNC loads that mode's defaults, so recheck every value. Set tool diameter, Speed, negative absolute Target Z, positive Z step-down, nonnegative Safe Z, Plunge rate and Spindle RPM. Feed requests must fit the profile. Preview before changing to another layer or mode.
 
+Rust requires both Spindle fitted and Z axis fitted for CNC, and Laser module fitted for laser operations, including layers imported before those machine settings changed.
+
 | Operation | Supported use and restrictions |
 | --- | --- |
 | Contour, On line | Tool centre follows supplied paths, including supported open paths. No radius compensation. |
@@ -201,6 +217,16 @@ Choose CNC and an operation. Switching Laser/CNC loads that mode's defaults, so 
 | Drill | Drills supplied geometry points with depth passes and clearance moves. Every supplied point is a drilling location; a circle perimeter is not interpreted as one centre hole. |
 
 For Drill, inspect the full hole count and positions. A line contains two endpoint locations and a tessellated circle contains many vertices. Do not assign Drill to a circle expecting a single hole. If the available geometry cannot represent the required locations safely, do not run that job.
+
+### Low-power centering and framing
+
+The **Laser alignment & frame** panel appears when Laser module fitted is enabled. Expand **Center / frame controls** to use it. Home, position the head with validated jog controls, and wait for Idle. Verify the physical output, guarded area and material, then select the safety acknowledgement. Low power is not eye-safe and can still mark or ignite material.
+
+Set Alignment power to 0.1–5% (default 1%). **Center beam pulse** fires at the current position for the selected 0.1–5 seconds, with timed firmware shutdown queued automatically. Jog with the beam off and pulse again to check centering. Every assist operation reads actual output scaling and requires `$13=0`, `$30=1000` and `$31=0`. It does not silently change those values; commission them using the controller's supported configuration tool first.
+
+Choose **Bounding rectangle** or **Actual outlines**, and **Whole enabled project** or **Selected items**. For selected framing, tick individual path items or use **Use selected layer** to select that layer's paths. Click Frame project or Frame selected items. Frames follow source geometry, not CNC cutter offsets, for one pass at the chosen feed and current machine Z. They do not change focus height or automatically return to the starting position. Output is off between separate paths and at completion. Empty selections, unsafe coordinates and estimated frame motion over 120 seconds are rejected before output is enabled.
+
+**Stop beam / reset** uses the priority soft-reset channel and invalidates homing. Use the physical emergency stop for hazards. Feed Hold does not guarantee beam shutdown. After reset, investigate and home again before further alignment or machining.
 
 ## 7. Preview, run, pause and stop
 
@@ -262,6 +288,8 @@ If motion or output is hazardous, make the machine safe first. Preserve the exac
 | --- | --- |
 | Controls show a Rust engine / desktop-app notice | Launch the installed desktop app or `npm run tauri dev`. A browser-only Vite session cannot operate the native backend. |
 | No serial ports / cannot open port | Verify controller power, USB cable, manufacturer driver and port refresh. Close other senders. Check the selected port and baud. Reconnect only after the machine is safe. |
+| Access denied opening COM port | Close other CNC senders, serial monitors and duplicate app instances. Disconnect now waits for the serial reader and releases its handle. If the problem persists, check the selected port/driver and reconnect the powered controller safely. |
+| Settings read rejected / access not allowed | Inspect the exact controller error, alarm/input state and firmware permissions. Critical alarms may restrict commands. The app does not auto-unlock or invert E-stop inputs to force a successful read. |
 | WebSocket will not connect | Verify IP, network, scheme, port and G-code socket path against the controller configuration. Check firewall/service availability. A web page URL may be the wrong endpoint. |
 | Connected but stale/implausible coordinates | Stop. Verify reporting units, status format and firmware coordinate convention. Never compensate by enlarging profile limits blindly. |
 | Run Job or jog is disabled | Require connected, Homed, Idle, no active operation and, for a job, an enabled layer. Clear a Hold/Alarm appropriately; reset or reconnect requires homing again. |
@@ -278,6 +306,8 @@ If motion or output is hazardous, make the machine safe first. Preserve the exac
 | Y2 DRO is a dash / switch UNREPORTED | Independent telemetry may be unavailable. Check motor/switch status using the controller's tools. Absence of data is not evidence of alignment or a released switch. |
 | Test squaring cycle is disabled | Require fresh data, Idle and all known inputs released. Check unknown inputs independently before acknowledging them. Complete profile edits with Apply while disconnected, then reconnect. |
 | Homing fails / switch remains triggered | Make safe; inspect obstruction, switch polarity/wiring, correct motor assignment, pull-off clearance and firmware homing setup. In Simulator, release injected inputs. Do not force repeated cycles. |
+| XY laser seeks missing Z / independent squaring error | Apply the GRBL 1.1 XY laser preset and correct installed-axis choices. Configure firmware for XY-only homing using the board's supported procedure. Shared Y motors cannot use independent squaring. |
+| Centering/frame rejected | Enable the laser, home, wait for Idle, verify controller scale and select the safety acknowledgement. Check enabled item selection, bounds and feed. Frames use current machine Z and are capped at 120 seconds. |
 | Diagram looks square but work is not | The diagram displays configured offset difference, not a measurement. Check mechanical alignment, independent switching, repeatability and actual firmware calibration. |
 | G54 zero or probe does not move the job | Expected for this version's G53 generation. No stock-relative origin/plate compensation workflow is implemented. Resolve machine-coordinate compatibility before machining. |
 | Laser power / spindle speed is wrong | Stop the output safely. Verify physical tool routing, mode and firmware S scaling. App mode changes do not change `$30` or calibrate a drive. Never experiment with live output at high power. |
@@ -328,5 +358,7 @@ The application behaviour in this edition was checked against `src/App.tsx`, `sr
 Controller references are linked where used. Always consult the documentation for the installed firmware/board version before changing settings; numeric settings and motor calibration differ between firmware families and drivers. Firmware changes should be made with Real Laser CNC disconnected.
 
 The streamer accounts for the GRBL-family 128-byte receive buffer and has a priority path for `!`, `~` and `0x18`. It does not make communication loss safe by itself. Normal command-response and status deadlines can interrupt a job when controller responses disappear; homing uses a longer deadline. No automatic reconnect-and-resume or arbitrary restart-line recovery is provided.
+
+Normal acknowledgements now have a 30-second deadline. Status supervision allows startup time and a separate bounded homing deadline because some GRBL builds suppress reports during homing. Serial disconnect explicitly releases hardware handles. These changes do not justify ignoring actual communication loss, active alarms or incorrect firmware homing setup.
 
 To print: open `user-manual.html` in a browser, use its Print manual button or Ctrl+P, and choose a printer or Save as PDF. The HTML is self-contained and can be copied with the application documentation. The Markdown copy is the editable repository source.
