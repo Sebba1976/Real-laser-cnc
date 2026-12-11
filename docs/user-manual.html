@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Real Laser CNC — Operator Manual</title>
+<style>
+:root{color-scheme:light;--ink:#17212b;--muted:#425466;--line:#c8d1d8;--accent:#075985}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:2rem}
+body{margin:0;background:#e8edf1;color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.tools{max-width:1020px;margin:0 auto;padding:18px 28px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.tools span{flex:1;font-size:14px;color:var(--muted)}button{font:inherit;font-weight:650;padding:10px 18px;border:1px solid #0c4a6e;border-radius:5px;background:var(--accent);color:white;cursor:pointer}button:hover{background:#0c4a6e}button:focus-visible,a:focus-visible{outline:3px solid #e29400;outline-offset:3px}
+main{max-width:1020px;margin:0 auto 48px;background:white;padding:48px 64px;box-shadow:0 2px 12px #16212c12}
+h1{font-size:2rem;line-height:1.2;margin:0 0 18px;letter-spacing:-.025em}h2{font-size:1.5rem;line-height:1.3;margin:2.6rem 0 .8rem;padding-top:.4rem;border-top:2px solid var(--line)}h3{font-size:1.12rem;line-height:1.4;margin:1.6rem 0 .6rem}p{margin:.65rem 0}li{margin:.45rem 0}a{color:var(--accent);text-underline-offset:3px}code{font-family:Consolas,"Liberation Mono",monospace;font-size:.91em;overflow-wrap:anywhere}pre{padding:16px;background:#f1f5f8;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.contents{padding:8px 22px 22px;background:#f1f5f8;margin:24px 0}.contents h2{border:0;margin:10px 0}.contents a{display:block;margin:5px 0}
+.table-scroll{overflow-x:auto;margin:16px 0}table{border-collapse:collapse;width:100%;font-size:.94rem;line-height:1.5}th,td{text-align:left;vertical-align:top;border:1px solid var(--line);padding:10px 12px}th{background:#e8eef3;font-weight:700}td:first-child,th:first-child{width:29%}tr:nth-child(even) td{background:#f8fafc}
+@media(max-width:700px){main{padding:28px 20px;margin-bottom:0}h1{font-size:1.7rem}.tools{padding:14px 20px}th,td{padding:8px;font-size:14px}}
+@media print{@page{size:A4;margin:17mm 16mm 19mm}html{scroll-behavior:auto}body{background:white;color:#000;font:10.5pt/1.4 Arial,sans-serif}.tools{display:none}main{max-width:none;margin:0;padding:0;box-shadow:none}h1{font-size:23pt}h2{font-size:16pt;margin-top:20pt;padding-top:8pt;break-after:avoid}h3{font-size:12pt;break-after:avoid}p{orphans:3;widows:3}li{margin:5pt 0;orphans:2;widows:2}.contents{background:white;border:1px solid #bbb;break-inside:avoid}.contents a{margin:2pt 0}a{color:#000}a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;overflow-wrap:anywhere}.table-scroll{overflow:visible}table{font-size:9.5pt;line-height:1.35}thead{display:table-header-group}tr{break-inside:avoid}th,td{padding:6pt 7pt}pre{font-size:8pt;break-inside:avoid;background:white}code{font-size:.92em}}
+</style></head><body><div class="tools"><span>Offline operator guide. Print on A4 or Letter; use Save as PDF for a portable copy.</span><button type="button" onclick="window.print()">Print manual</button></div><main>
+<h1 id="real-laser-cnc-operator-manual">Real Laser CNC — Operator Manual</h1>
+<p>Machine setup, daily operation and troubleshooting</p>
+<p>Edition: 11 December 2026. Covers the current Phase 3 desktop application. Start with the simulator walkthrough in section 3. Commission physical equipment using section 4 before running a job.</p>
+<p>This manual describes the implemented controls. It does not supply machine-specific wiring, feeds, spindle calibration or laser exposure settings. Keep the machine manufacturer's instructions and the controller configuration backup with this guide.</p>
+<nav class="contents" aria-label="Contents"><h2>Contents</h2><a href="#1-safety-and-current-operating-limits">1. Safety and current operating limits</a>
+<a href="#2-installation-and-workspace">2. Installation and workspace</a>
+<a href="#3-first-job-in-the-simulator">3. First job in the simulator</a>
+<a href="#4-set-up-a-new-physical-machine">4. Set up a new physical machine</a>
+<a href="#5-dual-y-calibration-and-switch-checks">5. Dual-Y calibration and switch checks</a>
+<a href="#6-import-artwork-and-configure-operations">6. Import artwork and configure operations</a>
+<a href="#7-preview-run-pause-and-stop">7. Preview, run, pause and stop</a>
+<a href="#8-jogging-probing-and-the-console">8. Jogging, probing and the console</a>
+<a href="#9-troubleshooting">9. Troubleshooting</a>
+<a href="#10-machine-setup-record-and-daily-checklist">10. Machine setup record and daily checklist</a>
+<a href="#11-references-and-technical-notes">11. References and technical notes</a></nav><h2 id="1-safety-and-current-operating-limits">1. Safety and current operating limits</h2>
+<h3 id="stop-controls">Stop controls</h3>
+<p><strong>For a hazardous situation, use the machine's physical emergency stop.</strong> The application's E-STOP sends the controller's <code>0x18</code> soft reset through the priority channel. It depends on a working computer, connection and controller; it is not an independent safety circuit or a guaranteed removal of spindle/laser power.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Control</th><th scope="col">Intended use</th><th scope="col">What to do next</th></tr></thead><tbody>
+<tr><td>Pause (!)</td><td>Request a controlled feed hold. Do not assume it turns the laser/spindle off.</td><td>Wait for Hold and assess the machine before Resume.</td></tr>
+<tr><td>Resume (~)</td><td>Continue a held job when the situation is safe.</td><td>Monitor motion. It cannot recover a reset or disconnected job.</td></tr>
+<tr><td>E-STOP</td><td>Request an immediate controller soft reset, cancelling the stream.</td><td>Investigate, restore a safe machine, unlock if appropriate, then home again.</td></tr>
+<tr><td>Disconnect / close</td><td>End the session; the application requests a reset.</td><td>Treat the job as interrupted. Do not use disconnect as pause.</td></tr>
+</tbody></table></div>
+<p>Keep independent guards, interlocks and emergency isolation operational. Secure work and tools, provide suitable extraction and fire precautions, and use the machine/laser manufacturer's required protection. Do not leave an operating machine unattended. Keep people outside moving axes and beam paths, including during homing and probing.</p>
+<h3 id="coordinates-read-this-before-hardware-use">Coordinates: read this before hardware use</h3>
+<p><strong>Generated jobs use absolute machine coordinates in millimetres (<code>G53</code>), not a stock-relative work zero.</strong> The header selects <code>G21 G90</code> and cancels tool-length compensation with <code>G49</code>. Setting G54/work zero elsewhere does not relocate these jobs. The origin-corner selector is layout metadata and does not mirror, translate or reverse coordinates. The profile's units field does not convert machining values to inches.</p>
+<p>The allowed tool-centre envelope is X = 0 to X max, Y = 0 to Y max, and Z = Z min to Z max. CNC Safe Z must be nonnegative; Target Z must be negative. Z min must be at or below zero and Z max at or above zero. These numerical checks do not establish where the real tool tip, stock or fixtures are.</p>
+<p>Standard GRBL commonly uses negative machine coordinates after homing. See the <a href="https://github.com/gnea/grbl/wiki/Frequently-Asked-Questions#why-is-all-of-the-machine-space-in-negative-space">GRBL coordinate-system explanation</a>. That convention may be incompatible with this application's positive X/Y envelope and nonnegative Safe Z. <strong>Do not run hardware until a qualified operator has verified compatibility.</strong> Do not disable limits, reverse wiring or redefine a datum simply to suppress an application error. Some machines need coordinate-mapping functionality that this version does not provide.</p>
+<p><strong>CNC step-downs begin at machine Z = 0.</strong> A target of −5 with a step-down of 2 produces −2, −4, −5 mm. It does not mean “5 mm below whichever surface I touched.” If the surface is at machine Z = −20 and the intended bottom is −23, a target of −23 with a 1 mm step-down produces 23 depth passes from −1 through −23, including air passes. If the surface is above machine Z = 0, the first negative-Z plunge can cross more material than the requested step-down. Stop and resolve the coordinate strategy before machining.</p>
+<p>Laser Focus Z is also an <strong>absolute machine Z coordinate</strong>, despite the JSON field name <code>z_focus_offset</code>. Probe contact does not automatically establish stock zero, plate thickness or tool length. Changing a cutter's stick-out can invalidate the physical tip reference even when the displayed coordinates are unchanged.</p>
+<p>Soft-limit validation checks coordinates and generated offsets. It does not detect clamps, collisions along a rapid, cutter-body clearance, missing steps, stock thickness, laser focus, or physical gantry squareness. Allow room for the entire cutter, not only its centre.</p>
+<h3 id="output-power-and-mixed-modes">Output power and mixed modes</h3>
+<p>Laser jobs use <code>$32=1</code>, <code>M4</code> or <code>M3</code>, and S0–S1000. The controller must be commissioned for that laser scale (<code>$30=1000</code> on compatible GRBL configurations). CNC jobs use <code>$32=0</code> and <code>M3 S…</code> with spindle RPM. The app does not automatically reconfigure <code>$30</code>, spindle drivers, relays or tool selection between modes. Firmware output scaling is described in <a href="https://github.com/gnea/grbl/wiki/Grbl-v1.1-Configuration#30---max-spindle-speed-rpm">GRBL configuration</a>.</p>
+<p>Use separate laser and CNC jobs unless the controller's mode-specific scaling, output routing and physical tool arrangement have been verified for the entire sequence. A valid mode banner alone does not prove the correct physical device is enabled. This version has no automatic tool change or spindle spin-up dwell configuration.</p>
+<h2 id="2-installation-and-workspace">2. Installation and workspace</h2>
+<p>Download the Windows installer from <a href="https://github.com/Sebba1976/Real-laser-cnc/releases/tag/latest-build">Latest Build</a>, install it and launch Real Laser CNC. Latest Build is a prerelease; retain a known working version and back up profiles before updating. Inspect a new build in the simulator first.</p>
+<p>For a source checkout with the documented development prerequisites already installed, run <code>npm ci</code>, then <code>npm run tauri dev</code> from the repository folder. See <code>docs/phase-1.md</code> for build prerequisites. A plain <code>npm run dev</code> browser window does not provide the native Rust machine controls.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Workspace area</th><th scope="col">Main functions</th></tr></thead><tbody>
+<tr><td>Top toolbar</td><td>SVG/DXF import; Select / Pan and drawing tools; profile Load/Edit/Save; connection; preview/export; Machine Setup.</td></tr>
+<tr><td>Centre workspace</td><td>Bed grid, geometry, selected vertex handles, generated paths and live WPos crosshair; 2D/3D inspection.</td></tr>
+<tr><td>Cuts / Layers</td><td>Enable layers, select Laser or CNC, edit operation settings, names and colours.</td></tr>
+<tr><td>Machine control</td><td>MPos DRO, WPos, jog pad, home/square, unlock, run, hold/resume, E-STOP, probe and console.</td></tr>
+</tbody></table></div>
+<p>Idle is green, Run blue, Hold amber and Alarm red. Read the state text as well as its colour. The main DRO is MPos: X, Y1, Y2 and Z. A dash for Y2 means independent telemetry is unavailable; it does not prove a motor is stationary or aligned. WPos is displayed separately and drives the crosshair. With nonzero controller work offsets, that marker is not the same coordinate reference as the generated G53 job.</p>
+<p><strong>Saving a profile saves machine JSON only.</strong> This version has no project save/reopen facility for the current geometry and layer settings. Keep original SVG/DXF files and record operation settings before closing or reloading. G-code export is not an editable project backup.</p>
+<h2 id="3-first-job-in-the-simulator">3. First job in the simulator</h2>
+<p>The following values are a software demonstration, not feeds or depths approved for hardware. Select <strong>Simulator</strong> explicitly before connecting; check that the connected machine reads Simulator.</p>
+<ol><li>Launch the desktop app. Keep the default dual-Y grblHAL sample profile (600 × 900 mm; Z −100 to +50 mm).</li>
+<li>Select Simulator and click Connect. Open Machine Setup → Limit inputs. Press and release each simulated X, Y1, Y2 and Z switch using its buttons. Each card should show a completed press/release check; leave every switch released.</li>
+<li>Open Gantry squaring and click Run test squaring cycle. Expect Passed, Idle and Homed. The simulator provisions its own virtual calibration acknowledgements; this does not commission or save verification for hardware. Close the dialog.</li>
+<li>Import a simple rectangle SVG with known millimetre dimensions, or choose Rectangle and drag a rectangle well inside the bed. To make a reproducible import, save the small SVG below as <code>simulator-rectangle.svg</code> and import it.</li>
+<li>Select its layer. Switch Mode to CNC; choose Contour and On line. Set tool diameter 3 mm, Speed 600 mm/min, Target Z −5 mm, Z step-down 2 mm, Safe Z 5 mm, Plunge 100 mm/min and Spindle 12000 RPM. These values fit the sample profile.</li>
+<li>Click G-Code Preview / Export. Inspect absolute G53 moves, safe-height retracts, and depth passes at −2, −4 and −5 mm. Use 3D Isometric and leave Rapids visible. Close the preview when finished.</li>
+<li>Click Run Job. Review the mode, Z range and soft-limit result. Read and select both acknowledgement boxes, then Start validated job. Watch Run and changing positions; successful completion returns to Idle and logs Job complete.</li>
+<li>Run again and try Pause, then Resume while a job is active. For an E-stop exercise, use enough passes or a longer path to keep the simulator busy, start it and click E-STOP. The job must be interrupted, not merely held; homing is invalidated. Release any simulated inputs, resolve the alarm, unlock if needed and home before another job.</li>
+<li>For a laser comparison, switch the layer to Laser (this resets its operation values). Set Cut, Speed 1000, Max power 10%, Passes 2, Focus Z 0 and M4 dynamic. Preview <code>$32=1</code>, laser passes and S100. Run only in Simulator for this exercise.</li>
+</ol>
+<pre><code>&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;100mm&quot; height=&quot;100mm&quot; viewBox=&quot;0 0 100 100&quot;&gt;
+  &lt;rect x=&quot;20&quot; y=&quot;20&quot; width=&quot;40&quot; height=&quot;30&quot; fill=&quot;none&quot; stroke=&quot;black&quot;/&gt;
+&lt;/svg&gt;</code></pre>
+<p>The simulator verifies application workflows, virtual switches, limits and reset handling. It does not validate real wiring, motor direction, acceleration, torque, cutter loads, spindle speed, beam output or network reliability.</p>
+<h2 id="4-set-up-a-new-physical-machine">4. Set up a new physical machine</h2>
+<h3 id="4-1-commission-the-controller-first">4.1 Commission the controller first</h3>
+<p>Have a competent person commission the hardware using the machine and controller documentation, with the tool output safely isolated as the manufacturer requires. Back up the original firmware settings/configuration. Record board model, firmware version, axis assignments, measured travel, steps per millimetre, direction, homing order, switch polarity, motion limits and output routing.</p>
+<p>Verify the physical emergency stop, guards, spindle/laser shutdown and probe circuit independently of this application. Confirm both Y motors move together and that each homing input belongs to the correct motor. Use the controller's supported commissioning tools for firmware settings; the app's MDI deliberately rejects arbitrary configuration and motion commands.</p>
+<p>The controller must report coordinates in millimetres (for standard GRBL, <code>$13=0</code>; check the equivalent for your firmware). Configure compatible real-time position/status reporting. Verify the actual machine-coordinate range, with the installed tool reference, against section 1. A profile cannot correct firmware direction, travel, output scaling or coordinate conventions.</p>
+<h3 id="4-2-create-a-distinct-profile">4.2 Create a distinct profile</h3>
+<ol><li>Disconnect before editing. Load <code>configs/default_hybrid_cnc.json</code> as a starting structure or edit the selected profile. Give the profile a unique machine name.</li>
+<li>Open Edit → Machine profile. Select the actual dialect: grblHAL, FluidNC or GRBL 1.1. Do not select grblHAL simply to enable dual-Y features on stock GRBL.</li>
+<li>Enter measured usable tool-centre limits with a conservative margin from physical stops. Confirm X/Y begin at machine zero, not an arbitrary work origin. Enter the verified Z envelope and suitable feed, rapid and spindle ceilings.</li>
+<li>Configure the actual motor arrangement and squaring method (section 5). Leave verification boxes clear until the stated hardware checks have actually been completed.</li>
+<li>Click Apply profile. Then click toolbar Save and choose a descriptive JSON filename. Apply selects the edited profile in the app; Save writes it to disk. Keep the firmware backup alongside it.</li>
+<li>Reconnect with this selected profile. After changing limits, dialect, tool reference or calibration, regenerate previews and home again before running.</li>
+</ol>
+<div class="table-scroll"><table><thead><tr><th scope="col">Profile field</th><th scope="col">Meaning and setup requirement</th></tr></thead><tbody>
+<tr><td>Bed X max / Bed Y max</td><td>Positive upper machine-coordinate bounds in mm; lower bounds are fixed at 0. Not a stock-size field.</td></tr>
+<tr><td>Z min / Z max</td><td>Absolute machine-coordinate envelope; must include zero. A nonnegative Safe Z must be physically achievable and clear of obstructions.</td></tr>
+<tr><td>Max feed</td><td>Upper permitted cutting, plunge, jog and squaring feed in mm/min. Select from verified machine capabilities.</td></tr>
+<tr><td>Max rapid</td><td>Nominal rapid rate used for estimates. G0 speed is controlled by firmware; this value does not clamp actual rapids.</td></tr>
+<tr><td>Max spindle</td><td>Upper allowed requested spindle RPM. It does not calibrate the spindle drive or S-output scale.</td></tr>
+<tr><td>Origin corner</td><td>Layout metadata only. Does not transform job placement or firmware homing.</td></tr>
+<tr><td>Dual Y / slave axis</td><td>The real arrangement: native second motor Y2, or independently homable linear A/B. A/B must not represent a rotary axis for the manual routine.</td></tr>
+<tr><td>Pull-offs / squaring feed</td><td>Verified distances and feed for the selected method; not generic settings to copy from the sample.</td></tr>
+</tbody></table></div>
+<p>The sample's 2.00/2.15 mm pull-offs, dimensions and rates are examples only. The sample JSON intentionally starts with both hardware verification flags false. Profile JSON <code>units</code> should remain <code>mm</code> for this workflow.</p>
+<h3 id="4-3-connect-safely">4.3 Connect safely</h3>
+<p>For <strong>Serial</strong>, select Serial, refresh ports, select the correct port and enter the controller's configured baud rate. The UI starts at 115200; verify it for your controller. Close other senders that may own the port. Install the controller manufacturer's USB driver if required. Click Connect and confirm fresh, plausible status before motion.</p>
+<p>For <strong>WebSocket</strong>, select WebSocket and enter the controller's actual G-code endpoint, including its scheme, port and path. The displayed <code>ws://192.168.1.100:81/</code> is a placeholder, not a discovered address. A controller's web configuration page is not necessarily its G-code socket. Use a trusted local network and confirm controller-compatible text/status framing. This application does not provide an authentication configuration dialog or a generic raw-TCP connection selector.</p>
+<p>For either connection, verify switch inputs while stationary (section 5), then perform the guarded homing/squaring checks. Do not move merely because Connect succeeded. Unknown or implausible coordinates must be resolved before use.</p>
+<h3 id="4-4-acceptance-before-the-first-cut">4.4 Acceptance before the first cut</h3>
+<ol><li>Verify repeatable homing and physically measure gantry squareness. Confirm all switches release after pull-off and the app reports Homed and Idle.</li>
+<li>With the cutting output safely isolated, verify small 0.1 mm jogs in each permitted direction, then measured distances within clear travel. Confirm direction, scale, bounds and tool reference using independent measurements.</li>
+<li>Document the stock surface and intended bottom in <strong>machine coordinates</strong>, tool stick-out, fixture heights and all retract/travel clearances. Check the full Z-from-zero pass sequence, not only the final depth.</li>
+<li>Preview a simple job. Perform a controlled dry run with outputs isolated and a verified clear path. The app has no automatic safe “air cut” transformation; do not assume a preview or output-off job changes the commanded Z travel.</li>
+<li>Verify laser/spindle routing, commanded scale, shutdown and any required spin-up procedure according to the machine manufacturer. Recommission when changing between laser and spindle operation.</li>
+<li>Only after these checks pass, run a supervised test in suitable scrap using proven machine/tool/material settings. Stop on unexpected motion, output or sound and investigate before restarting.</li>
+</ol>
+<p>Do not sign off a machine solely from a green soft-limit banner or a successful simulator test.</p>
+<h2 id="5-dual-y-calibration-and-switch-checks">5. Dual-Y calibration and switch checks</h2>
+<h3 id="select-a-supported-method">Select a supported method</h3>
+<p><strong>FirmwareAuto</strong> delegates independent motor homing/squaring to the controller using <code>$H</code>. Provision and verify the real Y1/Y2 switch assignments and pull-offs in firmware first. Enter matching profile values and acknowledge Firmware Y1/Y2 calibration verified on hardware only after that work is complete. Saving/applying profile offsets does not write controller calibration. For controller-specific behaviour, consult <a href="https://github.com/grblHAL/core/wiki">grblHAL configuration</a> and <a href="https://github.com/bdring/fluidnc-wiki-content/blob/main/config/homing_and_limit_switches.md">FluidNC homing and limit switches</a>.</p>
+<p><strong>DualSwitchManual</strong> requires verified independently homable Y plus linear A or B, with independent switches and controller support for the selected per-axis homing commands. The routine sends M5, <code>$H</code>, <code>$HY</code>, <code>$HA</code> or <code>$HB</code>, establishes absolute millimetre modes, then commands a G53 Y/A-or-B pull-off move at squaring feed. Those final pull-off numbers are absolute machine coordinates. They must match the verified controller reference; they are not arbitrary incremental nudges. A generic cloned Y output is insufficient. Select the Independent Y + A/B switch homing verified checkbox only when this exact arrangement is proven.</p>
+<p><strong>Disabled</strong> performs ordinary homing without the app's squaring routine. Stock GRBL 1.1 cannot use this app's independent dual-Y alignment sequence. Disabling squaring does not make an unverified dual-motor gantry square.</p>
+<h3 id="check-each-switch">Check each switch</h3>
+<ol><li>Open Machine Setup → Limit inputs with a stationary machine and fresh telemetry. Follow the manufacturer's procedure for safe access; do not reach into energised hazards.</li>
+<li>Actuate X, Y1, Y2 and Z inputs one at a time where safe. Verify that the intended card changes to TRIGGERED, then RELEASED after release. A completed check requires that order within this session.</li>
+<li>In Simulator, use Press/Release buttons instead of physical switches. On hardware there are no virtual switch-injection buttons.</li>
+<li>If a card remains UNREPORTED, independently verify the input at the controller. Shared Y reporting cannot prove two independent Y switches. The Unreported inputs checked at the controller acknowledgement permits a test after that external check; it does not turn missing telemetry into verified data.</li>
+<li>Leave all inputs released. On Gantry squaring, click Run test squaring cycle only with clear travel, fresh status, Idle and the correct connected profile. A Passed result means the routine completed and returned homed/Idle; measure physical squareness separately.</li>
+</ol>
+<p>Known asserted inputs block the test. Freshness is checked against recent status (750 ms); data loss is not a switch release. Reset, alarms or a changed connection require renewed checks. Changing offsets clears the displayed cycle result.</p>
+<p>On some hardware, manually actuating a switch raises a hard-limit alarm and clears the wizard's session proof. Follow that controller's safe recovery procedure and record the input test independently. Do not disable hard-limit protection just to retain a green wizard indicator.</p>
+<h3 id="refine-squareness">Refine squareness</h3>
+<p>Use the manufacturer's mechanical measurement method, for example a suitable reference square or independently measured test pattern. The diagram exaggerates the pull-off difference and is not a sensor reading. Do not assume the sign of a correction without verifying which side moves and in which direction.</p>
+<p>Change calibration only while disconnected. For FirmwareAuto, update and verify the corresponding firmware configuration using its supported tools, then enter matching values and renew the acknowledgement. Apply, save, reconnect and repeat homing and measurements. Make small controlled corrections appropriate to the machine; never copy the sample offset difference as a universal calibration.</p>
+<h2 id="6-import-artwork-and-configure-operations">6. Import artwork and configure operations</h2>
+<h3 id="geometry-and-placement">Geometry and placement</h3>
+<p>Use Import SVG / DXF for vector files. Confirm known dimensions and placement on the bed before previewing. The import is not an automatic fit-to-bed or work-origin alignment operation. There is no arbitrary numerical translate/scale dialog; prepare accurately placed geometry in the source editor or edit available vertex handles in 2D. Preserve original artwork.</p>
+<p>SVG supports supported geometric elements and paths, transforms, and root size/viewBox scaling. Convert text to paths and flatten unsupported constructs before export. Embedded images, reusable <code>use</code> objects, clipping/masks, nested viewports and geometry supplied through unsupported CSS are rejected rather than silently approximated. Engrave follows vector paths; it is not bitmap raster engraving or automatic area hatching.</p>
+<p>DXF import supports ASCII LINE, LWPOLYLINE, POLYLINE/VERTEX, CIRCLE and ARC. Supported unit information is mm/inch; unitless drawings are assumed mm. Export unsupported splines/blocks as supported planar geometry; bulged and nonplanar entities are rejected. Import is limited to 8 MiB and 200,000 points. Curves become line segments, so inspect the result and simplify excessive detail in the source editor.</p>
+<p>Rectangle, Circle and Line tools create geometry by dragging in 2D. A new path is appended to the selected layer, or creates a new laser layer if none is selected. Check the layer after drawing; primitives do not automatically get separate machining settings. Select / Pan lets you select a shape or drag vertex handles. Grid snapping and endpoint snapping affect placement/editing, not the real machine's position accuracy.</p>
+<h3 id="laser-layers">Laser layers</h3>
+<p>Enable the layer, choose Laser, then Cut or Engrave. Set Speed in mm/min, Max power from 0–100%, integer Passes, absolute Focus Z, and M4 dynamic or M3 constant power as supported by the commissioned controller. Both operations follow the supplied vector paths. Confirm power scaling, focus and safe material settings independently. The generator turns output off for positioning and ends paths with M5; this does not replace physical interlocks.</p>
+<h3 id="cnc-layers">CNC layers</h3>
+<p>Choose CNC and an operation. Switching Laser/CNC loads that mode's defaults, so recheck every value. Set tool diameter, Speed, negative absolute Target Z, positive Z step-down, nonnegative Safe Z, Plunge rate and Spindle RPM. Feed requests must fit the profile. Preview before changing to another layer or mode.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Operation</th><th scope="col">Supported use and restrictions</th></tr></thead><tbody>
+<tr><td>Contour, On line</td><td>Tool centre follows supplied paths, including supported open paths. No radius compensation.</td></tr>
+<tr><td>Contour, Inside / Outside</td><td>Tool-radius compensation for simple, closed, strictly convex polygons. Concave/self-intersecting/open compensated geometry is rejected. Check clearance after offset.</td></tr>
+<tr><td>Pocket</td><td>Raster/finishing paths for axis-aligned rectangles. Set positive stepover appropriate to the actual cutter and inspect coverage. It is not general polygon pocketing.</td></tr>
+<tr><td>Drill</td><td>Drills supplied geometry points with depth passes and clearance moves. Every supplied point is a drilling location; a circle perimeter is not interpreted as one centre hole.</td></tr>
+</tbody></table></div>
+<p>For Drill, inspect the full hole count and positions. A line contains two endpoint locations and a tessellated circle contains many vertices. Do not assign Drill to a circle expecting a single hole. If the available geometry cannot represent the required locations safely, do not run that job.</p>
+<h2 id="7-preview-run-pause-and-stop">7. Preview, run, pause and stop</h2>
+<h3 id="inspect-a-generated-job">Inspect a generated job</h3>
+<p>Click G-Code Preview / Export after editing enabled layers. Invalid geometry, unsafe coordinates or invalid settings produce an error and must be corrected. Geometry outside the bed is rejected even if you expected compensation to move it back inside.</p>
+<p>Use Fit bed to orient yourself or Fit job for detail. In 2D, drag empty space to pan and use the wheel or pinch to zoom. In 3D Isometric, drag to orbit, Shift-drag to pan, and wheel/pinch to zoom. For touch use pinch/pan gestures; use 2D for geometry editing. Depth display ×1/×2/×4/×8 changes vertical exaggeration only, not G-code. Solid layer-coloured paths are cuts; dashed G0 paths are rapid travel. Keep Rapids visible when checking clearance.</p>
+<p>Check the entire sequence: initial vertical clearance, XY positioning, plunges, depth passes, return travel and transitions between layers. CNC starts with a vertical move to Safe Z at the machine's current XY; that initial location must also be safe. Laser focus positioning is not a CNC clearance routine. A 3D line display does not model stock or the cutter body.</p>
+<p>The runtime is an approximate motion estimate. It excludes unknown initial positioning, acceleration, spindle spin-up and operator time; firmware rapid settings and controller behaviour affect actual duration. It is not a completion guarantee.</p>
+<p>Use Export in the preview to save G-code. Treat an exported file as a specific snapshot; regenerate it after editing. Editing or sending that file elsewhere falls outside this app's validated job workflow. There is no arbitrary G-code-file import/resume feature here.</p>
+<h3 id="run-a-reviewed-job">Run a reviewed job</h3>
+<ol><li>Confirm the correct machine/profile and physical tool mode. Home &amp; Square Gantry; wait for Homed and Idle. Verify workholding, output controls, coordinate mapping, tool reference and clear travel.</li>
+<li>Click Run Job. Rust preflight regenerates the enabled layers against the connected profile. Review ACTIVE MODE, Z TRAVEL, soft-limit status and estimated motion time.</li>
+<li>Check I reviewed the active mode, tool/focus and Z travel, and Work area, material and tooling are ready for motion, only after completing those checks. Click Start validated job.</li>
+<li>Monitor the machine and console. During the run, editing and ordinary motion actions are locked. Hold, Resume and E-STOP use the real-time control path.</li>
+<li>Treat the job as finished after the controller returns Idle and the console reports completion. Verify output is off and moving parts have stopped before approaching the work.</li>
+</ol>
+<p>Pause requests Hold; wait for the state response before intervention. Resume is for the same held session only. After E-stop, power loss, reset, a fault or disconnect, do not attempt to continue from an arbitrary line. Resolve the cause, inspect tool/work/position, unlock if needed and home. Decide whether a complete rerun would double-cut, drill twice or cross damaged material before generating a new job.</p>
+<h2 id="8-jogging-probing-and-the-console">8. Jogging, probing and the console</h2>
+<h3 id="jogging-and-keys">Jogging and keys</h3>
+<p>Jogging requires connected, homed, Idle and no other operation. Select 0.1 / 1 / 10 / 50 mm step and a verified Jog feed, then click X±, Y± or Z±. Begin at 0.1 mm when commissioning. The app validates the destination against the profile, but cannot see nearby obstacles.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody>
+<tr><td>Left / Right</td><td>X− / X+ jog by the selected step.</td></tr>
+<tr><td>Up / Down</td><td>Y+ / Y− jog by the selected step.</td></tr>
+<tr><td>PageUp / PageDown</td><td>Z+ / Z− jog by the selected step.</td></tr>
+<tr><td>Space</td><td>Feed Hold or Resume according to state.</td></tr>
+<tr><td>Escape</td><td>Controller soft-reset E-stop.</td></tr>
+</tbody></table></div>
+<p>Shortcuts are suppressed while typing in form controls or editable text; do not depend on Escape while an input has focus. Jog keys are also guarded during modal dialogs and busy operations. Use the visible E-STOP button or the physical emergency stop as appropriate. Keys are discrete steps, not continuous hold-to-jog commands.</p>
+<h3 id="z-probing">Z probing</h3>
+<p>Expand Z-Probe. Set a negative Probe travel and positive Probe feed, both appropriate to the verified probe circuit and available clear travel. Ensure the entire potential probe stroke is within limits and cannot hit an obstacle if contact fails. Click Z-Probe and monitor contact; remove the plate/clip safely afterwards.</p>
+<p>This is a contact move, not an automatic work-zero or tool-length setup wizard. It does not account for plate thickness or modify the job's G53 coordinates. The simulator reports contact halfway through the requested travel; that behaviour is not a physical probe validation. A probe failure invalidates normal operation until investigated.</p>
+<h3 id="console-and-manual-commands">Console and manual commands</h3>
+<p>Expand Controller console to inspect sent, received, application and error lines. Only the latest 500 lines are retained; copy relevant lines promptly when troubleshooting. The MDI input accepts the restricted set <code>$H</code>, <code>$X</code>, <code>$$</code>, <code>M5</code>, <code>?</code>, <code>!</code> and <code>~</code>, subject to session safety gates. Use Home &amp; Square Gantry for the commissioned startup sequence. <code>$X</code> clears an alarm lock when appropriate; it does not fix the cause or make the machine homed.</p>
+<p>Use the validated jog, probe and job controls for motion. Rejected configuration commands or arbitrary G-code are intentional protection, not a broken terminal. Use the controller's supported configuration tool while the app is disconnected when firmware changes are necessary.</p>
+<h2 id="9-troubleshooting">9. Troubleshooting</h2>
+<p>If motion or output is hazardous, make the machine safe first. Preserve the exact error, state, profile, firmware version and recent console lines. Do not repeatedly unlock or rerun while the cause is unknown.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Symptom</th><th scope="col">Check and corrective action</th></tr></thead><tbody>
+<tr><td>Controls show a Rust engine / desktop-app notice</td><td>Launch the installed desktop app or <code>npm run tauri dev</code>. A browser-only Vite session cannot operate the native backend.</td></tr>
+<tr><td>No serial ports / cannot open port</td><td>Verify controller power, USB cable, manufacturer driver and port refresh. Close other senders. Check the selected port and baud. Reconnect only after the machine is safe.</td></tr>
+<tr><td>WebSocket will not connect</td><td>Verify IP, network, scheme, port and G-code socket path against the controller configuration. Check firewall/service availability. A web page URL may be the wrong endpoint.</td></tr>
+<tr><td>Connected but stale/implausible coordinates</td><td>Stop. Verify reporting units, status format and firmware coordinate convention. Never compensate by enlarging profile limits blindly.</td></tr>
+<tr><td>Run Job or jog is disabled</td><td>Require connected, Homed, Idle, no active operation and, for a job, an enabled layer. Clear a Hold/Alarm appropriately; reset or reconnect requires homing again.</td></tr>
+<tr><td>Review dialog will not start</td><td>Check both acknowledgements and live controller eligibility. A changed job/profile requires a new review. Resolve validation errors; checkboxes cannot bypass them.</td></tr>
+<tr><td>SoftLimitExceeded on X or Y</td><td>Inspect negative/out-of-bed source points, incorrect import units and tool-radius offsets crossing the envelope. Correct placement/geometry or use a genuinely compatible commissioned machine.</td></tr>
+<tr><td>SoftLimitExceeded on Z / invalid CNC depth</td><td>Check absolute Focus/Target/Safe Z against physical machine coordinates and the profile. CNC target must be negative, Safe Z nonnegative and step-down positive. Stock work zero does not relocate G53 moves.</td></tr>
+<tr><td>Shape size or location is wrong</td><td>Check SVG root size/viewBox or DXF units; unitless DXF is mm. Origin corner does not transform geometry. Correct the source drawing; changing bed dimensions is not scaling.</td></tr>
+<tr><td>SVG/DXF rejected</td><td>Convert text to paths, simplify supported planar geometry and remove unsupported constructs. Use ASCII DXF. Check the 8 MiB / point limits and the exact importer error.</td></tr>
+<tr><td>Offset / pocket generation rejected</td><td>Use supported convex closed contours for compensation or axis-aligned rectangular pockets. Do not bypass by changing limits. Use On line only if centreline machining is actually intended.</td></tr>
+<tr><td>Unexpected holes / excessive drill time</td><td>Drill treats vertices as locations. Inspect point count; do not use a circle outline as a single hole. Correct geometry and preview every location.</td></tr>
+<tr><td>Excessive passes / preview too large</td><td>Recheck machine-Z target versus stock surface, step-down and laser pass count. Simplify geometry or split the job. Do not increase step-down beyond proven tool/material capability merely to reduce commands.</td></tr>
+<tr><td>Firmware calibration verification required</td><td>Provision and measure actual controller pull-offs, enter matching profile values and acknowledge only completed hardware verification. The sample's false flags are intentional.</td></tr>
+<tr><td>Manual dual-Y alignment unsupported</td><td>Confirm grblHAL/FluidNC support, independent Y plus linear A/B switches, per-axis homing and verification. Native Y2 or a cloned output does not satisfy this scripted method.</td></tr>
+<tr><td>Y2 DRO is a dash / switch UNREPORTED</td><td>Independent telemetry may be unavailable. Check motor/switch status using the controller's tools. Absence of data is not evidence of alignment or a released switch.</td></tr>
+<tr><td>Test squaring cycle is disabled</td><td>Require fresh data, Idle and all known inputs released. Check unknown inputs independently before acknowledging them. Complete profile edits with Apply while disconnected, then reconnect.</td></tr>
+<tr><td>Homing fails / switch remains triggered</td><td>Make safe; inspect obstruction, switch polarity/wiring, correct motor assignment, pull-off clearance and firmware homing setup. In Simulator, release injected inputs. Do not force repeated cycles.</td></tr>
+<tr><td>Diagram looks square but work is not</td><td>The diagram displays configured offset difference, not a measurement. Check mechanical alignment, independent switching, repeatability and actual firmware calibration.</td></tr>
+<tr><td>G54 zero or probe does not move the job</td><td>Expected for this version's G53 generation. No stock-relative origin/plate compensation workflow is implemented. Resolve machine-coordinate compatibility before machining.</td></tr>
+<tr><td>Laser power / spindle speed is wrong</td><td>Stop the output safely. Verify physical tool routing, mode and firmware S scaling. App mode changes do not change <code>$30</code> or calibrate a drive. Never experiment with live output at high power.</td></tr>
+<tr><td>Feed Hold seems slow / output remains on</td><td>Hold is a controller deceleration request, not independent power isolation. Use physical emergency stop for a hazard; investigate firmware and machine behaviour.</td></tr>
+<tr><td>Escape does nothing while editing a value</td><td>Keyboard shortcuts are suppressed in inputs. Use the visible E-STOP; use the physical emergency stop for hazards.</td></tr>
+<tr><td>Reset / stream interrupted / controller timeout</td><td>Make safe. Inspect connection, controller reboot/fault, status and command responses. Copy logs. Jobs are not automatically resumed. Investigate slow/missing acknowledgements before retrying; there is no operator timeout setting in the UI.</td></tr>
+<tr><td>Unlock succeeds but Run is still disabled</td><td>Unlock is not homing. Resolve the original fault and perform Home &amp; Square again.</td></tr>
+<tr><td>Profile changes do not affect the connection</td><td>Disconnect, Apply the intended profile, Save it, then reconnect. Editing a file on disk alone does not update an existing machine session.</td></tr>
+<tr><td>Artwork/settings disappeared after restart</td><td>The app currently has no project persistence. Reimport original vectors and recreate recorded layer settings. Profile JSON does not contain the job.</td></tr>
+<tr><td>Console stopped showing an earlier error</td><td>The console is bounded to 500 lines. Reproduce safely in Simulator when possible and copy relevant lines before they roll out.</td></tr>
+</tbody></table></div>
+<p>When reporting a problem, include the build/version, operating system, connection kind, controller board/firmware, sanitized profile JSON, smallest failing SVG/DXF, enabled layer settings, exact steps, expected/actual result and console excerpt. State whether it reproduces in Simulator. Remove credentials or private network details before publishing logs.</p>
+<h2 id="10-machine-setup-record-and-daily-checklist">10. Machine setup record and daily checklist</h2>
+<p>Complete one record for each physical machine and output configuration. These blanks are operator records, not application fields. Keep the record with the profile and firmware backup.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Record</th><th scope="col">Verified value / evidence</th></tr></thead><tbody>
+<tr><td>Machine name, serial number, operator and date</td><td>______________________________</td></tr>
+<tr><td>Application build and controller board/firmware</td><td>______________________________</td></tr>
+<tr><td>Profile filename and firmware backup location</td><td>______________________________</td></tr>
+<tr><td>Connection port/baud or socket endpoint</td><td>______________________________</td></tr>
+<tr><td>Actual MPos X/Y/Z envelope and reporting units</td><td>______________________________</td></tr>
+<tr><td>Tool tip reference, stick-out and compensation strategy</td><td>______________________________</td></tr>
+<tr><td>Measured stock surface/bottom and fixture-clearance Z</td><td>______________________________</td></tr>
+<tr><td>Verified feed/rapid limits and output RPM/power scale</td><td>______________________________</td></tr>
+<tr><td>Y1/Y2 motor and switch assignments; squaring method</td><td>______________________________</td></tr>
+<tr><td>Firmware and profile pull-offs; measured squareness</td><td>______________________________</td></tr>
+<tr><td>Emergency stop, guards, probe and output-isolation checks</td><td>______________________________</td></tr>
+<tr><td>Switch press/release, homing repeatability and dry-run evidence</td><td>______________________________</td></tr>
+</tbody></table></div>
+<p>Before each job:</p>
+<ol><li>Confirm the machine, profile, firmware/output configuration and intended Laser or CNC tool.</li>
+<li>Check guards, physical stop, extraction, workholding, tool condition and a clear travel envelope.</li>
+<li>Verify switches and home/square; confirm fresh plausible coordinates, Homed and Idle.</li>
+<li>Recheck the machine-coordinate tool reference, stock surface, target bottom, Safe Z/focus and full step-down sequence, especially after a tool change.</li>
+<li>Review enabled layers, offsets, output scale and 2D/3D preview with rapid moves visible.</li>
+<li>Complete the pre-run review, stay at the machine, and monitor until Idle and output shutdown.</li>
+</ol>
+<p>After a job, verify motion/output have stopped, make the machine safe for access and save any changed profile. Preserve source geometry and operation records before closing. Back up both profile and firmware configuration after an approved calibration change.</p>
+<h2 id="11-references-and-technical-notes">11. References and technical notes</h2>
+<p>The application behaviour in this edition was checked against <code>src/App.tsx</code>, <code>src/SetupWizard.tsx</code>, <code>src/MachinePanel.tsx</code>, <code>src/LayerEditor.tsx</code>, <code>src/Canvas.tsx</code>, <code>src/PreRunChecklist.tsx</code>, <code>src/useWorkshopKeys.ts</code>, and the Rust models, CAM, homing, import, session and transport code. The repository's phase documents describe implementation and development checks; this manual is the operator workflow.</p>
+<p>Controller references are linked where used. Always consult the documentation for the installed firmware/board version before changing settings; numeric settings and motor calibration differ between firmware families and drivers. Firmware changes should be made with Real Laser CNC disconnected.</p>
+<p>The streamer accounts for the GRBL-family 128-byte receive buffer and has a priority path for <code>!</code>, <code>~</code> and <code>0x18</code>. It does not make communication loss safe by itself. Normal command-response and status deadlines can interrupt a job when controller responses disappear; homing uses a longer deadline. No automatic reconnect-and-resume or arbitrary restart-line recovery is provided.</p>
+<p>To print: open <code>user-manual.html</code> in a browser, use its Print manual button or Ctrl+P, and choose a printer or Save as PDF. The HTML is self-contained and can be copied with the application documentation. The Markdown copy is the editable repository source.</p>
+
+</main></body></html>

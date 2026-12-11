@@ -16,6 +16,13 @@ and the [default grblHAL dual-Y profile](configs/default_hybrid_cnc.json).
 See [Phase 2 workflows, IPC safety and native UI tests](docs/phase-2.md).
 See [Phase 3 workshop controls, calibration and inspection](docs/phase-3.md).
 
+For everyday use, read the [Operator Manual](docs/user-manual.md), covering
+simulator practice, new-machine commissioning, dual-Y calibration, job operation
+and troubleshooting. A [printable manual](docs/user-manual.html) can be opened
+locally in a browser and printed or saved as PDF.
+After editing the Markdown manual, rebuild the printable copy with
+`node scripts/build-manual.mjs`.
+
 Successful pushes to `main` publish an active prerelease named
 [Latest Build](https://github.com/Sebba1976/Real-laser-cnc/releases/tag/latest-build).
 The Windows installer includes the workshop interface. Start with the Simulator
