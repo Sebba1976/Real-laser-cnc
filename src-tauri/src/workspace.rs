@@ -59,10 +59,24 @@ pub fn generate_job(
     let mut programs = Vec::new();
     let mut moves = Vec::new();
     let mut gcode = String::new();
-    let mut known: [Option<f64>; 3] = [None; 3];
+    // XY-only programs deliberately contain no Z words. Their preview plane is
+    // zero, without inventing a physical axis or changing the emitted commands.
+    let mut known: [Option<f64>; 3] = [
+        None,
+        None,
+        (!profile.machine_options.has_z_axis).then_some(0.0),
+    ];
     let mut estimated_seconds = 0.0;
-    let mut z_min = f64::INFINITY;
-    let mut z_max = f64::NEG_INFINITY;
+    let mut z_min = if profile.machine_options.has_z_axis {
+        f64::INFINITY
+    } else {
+        0.0
+    };
+    let mut z_max = if profile.machine_options.has_z_axis {
+        f64::NEG_INFINITY
+    } else {
+        0.0
+    };
     let mut modes = Vec::new();
     let mut feed = profile.max_feed_rate;
     for layer in layers.iter().filter(|l| l.enabled) {

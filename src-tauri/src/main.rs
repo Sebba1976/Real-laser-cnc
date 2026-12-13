@@ -18,6 +18,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::list_serial_ports,
             commands::default_profile,
+            commands::starter_catalog,
+            commands::profile_from_starter,
+            commands::laser_preset_from_starter,
             commands::machine_status,
             commands::connect_machine,
             commands::disconnect_machine,

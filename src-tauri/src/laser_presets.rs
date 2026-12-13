@@ -50,6 +50,8 @@ impl LaserRecipe {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct MachineScope {
+    #[serde(default)]
+    pub laser_module: String,
     pub name: String,
     pub dialect: ControllerDialect,
     pub x_max: f64,
@@ -62,6 +64,7 @@ pub struct MachineScope {
 impl MachineScope {
     pub fn from_profile(p: &MachineProfile) -> Self {
         Self {
+            laser_module: p.machine_options.laser_module.clone(),
             name: p.name.clone(),
             dialect: p.dialect,
             x_max: p.x_max,
@@ -126,7 +129,8 @@ impl LaserPreset {
                 || !scope.z_max.is_finite()
                 || scope.z_min > 0.0
                 || scope.z_max < 0.0
-                || scope.z_min >= scope.z_max
+                || (scope.z_min >= scope.z_max
+                    && (scope.has_z_axis || scope.z_min != 0.0 || scope.z_max != 0.0))
             {
                 return Err(Error::Invalid(
                     "invalid machine binding in laser preset".into(),

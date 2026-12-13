@@ -41,3 +41,9 @@ cover color-coded cut/engrave recipes, create-from-layer, machine restrictions,
 portable JSON libraries and explicit operation ordering. Profiles are copied into
 layers; editing a saved recipe never silently modifies a job. Current engraving
 is vector-outline engraving; fill/image modes require additional CAM support.
+
+Use the [common machine and material starter catalog](docs/starter-presets.md)
+to begin with a known machine family/model, review only installation-specific
+settings, and load sourced module-specific cutting starters. Sources and required
+adjustments are displayed in the app. Starters do not write firmware or certify
+limits, wiring, coordinate references or material settings.

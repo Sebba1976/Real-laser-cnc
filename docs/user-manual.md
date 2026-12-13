@@ -2,7 +2,7 @@
 
 Machine setup, daily operation and troubleshooting
 
-Edition: 11 December 2026. Covers the current Phase 3 desktop application. Start with the simulator walkthrough in section 3. Commission physical equipment using section 4 before running a job.
+Edition: 12 December 2026. Covers the current Phase 3 desktop application. Start with the simulator walkthrough in section 3. Commission physical equipment using section 4 before running a job.
 
 This manual describes the implemented controls. It does not supply machine-specific wiring, feeds, spindle calibration or laser exposure settings. Keep the machine manufacturer's instructions and the controller configuration backup with this guide.
 
@@ -110,6 +110,10 @@ Readback does not infer coordinate origins, installed Z hardware, motor cloning,
 
 ### 4.2 Create a distinct profile
 
+Start with **Machine family / model → Use machine starter** in Machine profile. The catalog provides common GRBL, grblHAL and FluidNC arrangements and nominal Genmitsu/Ortur models, with source links and a list of installation-specific checks. Guided mode hides inactive settings; **Show all machine settings** restores them. Generic travel/rate values are retained placeholders until readback or measurement, and named models still require revision/coordinate verification. See [Common machine and material starters](starter-presets.md).
+
+Set **Installed laser module** to the actual supported module, or leave Other for an unidentified/different module. Do not use a CH340 USB bridge name or electrical input wattage as the optical-module identity. For XY-only starters the inactive Z envelope is zero; fitting Z later requires entering its actual travel/reference.
+
 1. Disconnect before editing. Load `configs/default_hybrid_cnc.json` as a starting structure or edit the selected profile. Give the profile a unique machine name.
 2. Open Edit → Machine profile. Select the actual dialect: grblHAL, FluidNC or GRBL 1.1. Do not select grblHAL simply to enable dual-Y features on stock GRBL.
 3. Enter measured usable tool-centre limits with a conservative margin from physical stops. Confirm X/Y begin at machine zero, not an arbitrary work origin. Enter the verified Z envelope and suitable feed, rapid and spindle ceilings.
@@ -210,6 +214,8 @@ Configure tested layer settings, then use **Create from selected layer** and **S
 **Update stored profile** changes the saved recipe without changing existing job layers. Layer edits do not update the saved recipe either. Custom profiles are saved automatically and survive restart. Export/import library JSON to transfer them to another computer; import merges matching recipe identifiers. This is separate from the machine-profile file and does not save project geometry. Built-in templates are read-only; save a new copy to customize them.
 
 All speeds are mm/min. Multiply mm/s values from another application by 60 before entering them here. Vector engraving follows outlines; it does not provide LightBurn Fill, Offset Fill or image raster engraving. LightBurn `.clb` files are not accepted as this app's library JSON. See [Laser profiles and LightBurn workflow research](laser-presets-and-lightburn.md) for the researched options and supported workflow.
+
+Expand **Manufacturer material starters** for sourced line-cut recipes matched to the configured laser module, or a generic diode test-mark starting point. **Use and review starter settings** fills the supported process fields while preserving Focus Z. Review the source conditions, test an offcut and save a named custom copy. Source/module notes are retained. A changed module invalidates old saved-recipe bindings; existing job layers keep their copied numbers and must also be reviewed for the new hardware.
 
 ### Laser layer settings
 

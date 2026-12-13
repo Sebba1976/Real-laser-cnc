@@ -20,6 +20,35 @@ pub struct AppState {
 fn error(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
+#[tauri::command]
+pub fn starter_catalog() -> Result<hybrid_cam_core::starter_catalog::StarterCatalog, String> {
+    hybrid_cam_core::starter_catalog::catalog().map_err(error)
+}
+#[tauri::command]
+pub fn profile_from_starter(
+    state: State<'_, AppState>,
+    id: String,
+    profile: MachineProfile,
+) -> Result<MachineProfile, String> {
+    if state
+        .session
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|s| s.status().connected)
+    {
+        return Err("Disconnect before changing the machine starter".into());
+    }
+    hybrid_cam_core::starter_catalog::machine_profile(&id, &profile).map_err(error)
+}
+#[tauri::command]
+pub fn laser_preset_from_starter(
+    id: String,
+    profile: MachineProfile,
+    focus_z: f64,
+) -> Result<LaserPreset, String> {
+    hybrid_cam_core::starter_catalog::material_preset(&id, &profile, focus_z).map_err(error)
+}
 fn session(state: &AppState) -> Result<Arc<MachineSession>, String> {
     state
         .session

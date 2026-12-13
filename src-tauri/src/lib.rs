@@ -6,6 +6,7 @@ pub mod laser_presets;
 pub mod machine;
 pub mod models;
 pub mod protocols;
+pub mod starter_catalog;
 pub mod transport;
 pub mod workspace;
 

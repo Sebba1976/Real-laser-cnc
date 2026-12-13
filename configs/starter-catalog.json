@@ -1,0 +1,286 @@
+{
+  "reviewed": "2026-12-12",
+  "machines": [
+    {
+      "source_url": "https://github.com/gnea/grbl/wiki/Grbl-v1.1-Configuration",
+      "dialect": "grbl_1_1",
+      "laser": true,
+      "spindle": false,
+      "z_axis": false,
+      "dual_y": false,
+      "squaring": "Disabled",
+      "x_mm": null,
+      "y_mm": null,
+      "z_travel_mm": null,
+      "max_feed": null,
+      "spindle_rpm": null,
+      "id": "grbl-xy",
+      "name": "Generic GRBL 1.1 XY diode laser",
+      "notes": "Controller-family starting point, not a measured machine. Existing dimensions/rates are retained until readback or measurement. Configure XY-only firmware homing when no Z motor is fitted.",
+      "adjustments": [
+        "Actual usable X/Y travel and feed/rapid limits (prefer controller readback)",
+        "Machine coordinate origin: generated XY must fit 0..max; templates do not remap coordinates",
+        "Physical switches, E-stop contact wiring and firmware homing configuration",
+        "Installed laser module / optical power and S-value scale"
+      ]
+    },
+    {
+      "source_url": "https://github.com/gnea/grbl/wiki/Grbl-v1.1-Configuration",
+      "dialect": "grbl_1_1",
+      "laser": true,
+      "spindle": false,
+      "z_axis": false,
+      "dual_y": true,
+      "squaring": "Disabled",
+      "x_mm": null,
+      "y_mm": null,
+      "z_travel_mm": null,
+      "max_feed": null,
+      "spindle_rpm": null,
+      "id": "grbl-xy-shared",
+      "name": "GRBL 1.1 XY laser (shared Y)",
+      "notes": "Two Y motors sharing one controller axis. A single Y switch does not provide independent squaring. Dimensions/rates are retained pending readback; no Z commands.",
+      "adjustments": [
+        "Actual usable X/Y travel and feed/rapid limits (prefer controller readback)",
+        "Machine coordinate origin: generated XY must fit 0..max; templates do not remap coordinates",
+        "Physical switches, E-stop contact wiring and firmware homing configuration",
+        "Laser module; verify the two Y motors are mechanically paired, not independent axes"
+      ]
+    },
+    {
+      "source_url": "https://www.sainsmart.com/collections/genmitsu-cnc/products/sainsmart-genmitsu-cnc-router-3018-pro-diy-kit",
+      "dialect": "grbl_1_1",
+      "laser": false,
+      "spindle": true,
+      "z_axis": true,
+      "dual_y": false,
+      "squaring": "Disabled",
+      "x_mm": 300,
+      "y_mm": 180,
+      "z_travel_mm": 45,
+      "max_feed": 1200,
+      "spindle_rpm": null,
+      "id": "3018-pro",
+      "name": "Genmitsu 3018-PRO (spindle)",
+      "notes": "Nominal 3018-PRO dimensions, not PROVer/REX/Mach3 variants. Z travel is represented as -45..0 provisionally; confirm the physical machine reference. RPM is retained pending readback. This does not add absent homing switches.",
+      "adjustments": [
+        "Actual usable X/Y travel and feed/rapid limits (prefer controller readback)",
+        "Machine coordinate origin: generated XY must fit 0..max; templates do not remap coordinates",
+        "Physical switches, E-stop contact wiring and firmware homing configuration",
+        "Actual Z range, stock/tool reference and achievable safe Z",
+        "Fitted spindle/laser upgrade and actual RPM/S scaling"
+      ]
+    },
+    {
+      "source_url": "https://ortur.net/pages/support-olm2-pro-s2",
+      "dialect": "grbl_1_1",
+      "laser": true,
+      "spindle": false,
+      "z_axis": false,
+      "dual_y": false,
+      "squaring": "Disabled",
+      "x_mm": 400,
+      "y_mm": 400,
+      "z_travel_mm": null,
+      "max_feed": null,
+      "spindle_rpm": null,
+      "id": "ortur-olm2-pro-s2",
+      "name": "Ortur Laser Master 2 Pro S2",
+      "notes": "Nominal stock frame size; extensions and laser-module variants differ. Controller rates are retained pending readback. Choose the installed optical module separately.",
+      "adjustments": [
+        "Actual usable X/Y travel and feed/rapid limits (prefer controller readback)",
+        "Machine coordinate origin: generated XY must fit 0..max; templates do not remap coordinates",
+        "Physical switches, E-stop contact wiring and firmware homing configuration",
+        "Installed laser module variant, focus and any frame extension"
+      ]
+    },
+    {
+      "source_url": "https://github.com/gnea/grbl/wiki/Grbl-v1.1-Configuration",
+      "dialect": "grbl_1_1",
+      "laser": false,
+      "spindle": true,
+      "z_axis": true,
+      "dual_y": false,
+      "squaring": "Disabled",
+      "x_mm": null,
+      "y_mm": null,
+      "z_travel_mm": null,
+      "max_feed": null,
+      "spindle_rpm": null,
+      "id": "grbl-xyz",
+      "name": "Generic GRBL 1.1 XYZ spindle router",
+      "notes": "Generic 3-axis router; no dimensional, RPM or homing-switch assumptions. Read back travel/rates and establish the actual machine-coordinate Z envelope.",
+      "adjustments": [
+        "Actual usable X/Y travel and feed/rapid limits (prefer controller readback)",
+        "Machine coordinate origin: generated XY must fit 0..max; templates do not remap coordinates",
+        "Physical switches, E-stop contact wiring and firmware homing configuration",
+        "Actual Z range, spindle RPM scale, tool/stock reference and safe Z"
+      ]
+    },
+    {
+      "source_url": "https://github.com/grblHAL/core/wiki/First-Run-Grbl-Settings",
+      "dialect": "grblhal",
+      "laser": true,
+      "spindle": true,
+      "z_axis": true,
+      "dual_y": true,
+      "squaring": "FirmwareAuto",
+      "x_mm": null,
+      "y_mm": null,
+      "z_travel_mm": null,
+      "max_feed": null,
+      "spindle_rpm": null,
+      "id": "grblhal-dual-y",
+      "name": "grblHAL dual-Y hybrid CNC / laser",
+      "notes": "Driver-specific independent Y homing must be provisioned and physically verified. Pull-offs and verification flags are reset; dimensions remain placeholders from the current profile.",
+      "adjustments": [
+        "Actual usable X/Y travel and feed/rapid limits (prefer controller readback)",
+        "Machine coordinate origin: generated XY must fit 0..max; templates do not remap coordinates",
+        "Physical switches, E-stop contact wiring and firmware homing configuration",
+        "Independent Y switches, calibrated pull-offs and firmware verification",
+        "Actual Z envelope, installed outputs and spindle/laser scale"
+      ]
+    },
+    {
+      "source_url": "https://github.com/bdring/FluidNC/wiki",
+      "dialect": "fluidnc",
+      "laser": true,
+      "spindle": true,
+      "z_axis": true,
+      "dual_y": false,
+      "squaring": "Disabled",
+      "x_mm": null,
+      "y_mm": null,
+      "z_travel_mm": null,
+      "max_feed": null,
+      "spindle_rpm": null,
+      "id": "fluidnc-hybrid",
+      "name": "FluidNC networked CNC / laser",
+      "notes": "Generic FluidNC family, not a particular ESP32 board. Read controller configuration; no independent squaring is assumed. WebSocket address/port/path is specific to your installation.",
+      "adjustments": [
+        "Actual usable X/Y travel and feed/rapid limits (prefer controller readback)",
+        "Machine coordinate origin: generated XY must fit 0..max; templates do not remap coordinates",
+        "Physical switches, E-stop contact wiring and firmware homing configuration",
+        "Actual Z envelope, outputs and motor arrangement",
+        "Serial port or WebSocket endpoint; installed laser module / spindle scaling"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "ortur-lu2-4",
+      "name": "Ortur LU2-4-SF/LF (5 W optical)",
+      "optical_watts": 5
+    },
+    {
+      "id": "ortur-lu2-10a",
+      "name": "Ortur LU2-10A (10 W optical)",
+      "optical_watts": 10
+    },
+    {
+      "id": "ortur-lu3-20",
+      "name": "Ortur LU3-20A/B (20 W optical)",
+      "optical_watts": 20
+    }
+  ],
+  "materials": [
+    {
+      "id": "ortur-plywood-1p6-ortur-lu2-4",
+      "name": "Plywood 1.6 mm · 5 W line cut",
+      "module_id": "ortur-lu2-4",
+      "material": "Plywood",
+      "thickness_mm": 1.6,
+      "speed": 300,
+      "power_percent": 100,
+      "passes": 1,
+      "kind": "Cut",
+      "power_mode": "Constant",
+      "source_url": "https://ortur.net/pages/materials-reference",
+      "notes": "Source specifies constant-power M3, S1000. Plywood composition and actual thickness vary; preserve your established focus height. No fill/raster settings were converted."
+    },
+    {
+      "id": "ortur-plywood-1p6-ortur-lu2-10a",
+      "name": "Plywood 1.6 mm · 10 W line cut",
+      "module_id": "ortur-lu2-10a",
+      "material": "Plywood",
+      "thickness_mm": 1.6,
+      "speed": 500,
+      "power_percent": 100,
+      "passes": 1,
+      "kind": "Cut",
+      "power_mode": "Constant",
+      "source_url": "https://ortur.net/pages/materials-reference",
+      "notes": "Source specifies constant-power M3, S1000. Plywood composition and actual thickness vary; preserve your established focus height. No fill/raster settings were converted."
+    },
+    {
+      "id": "ortur-plywood-1p6-ortur-lu3-20",
+      "name": "Plywood 1.6 mm · 20 W line cut",
+      "module_id": "ortur-lu3-20",
+      "material": "Plywood",
+      "thickness_mm": 1.6,
+      "speed": 800,
+      "power_percent": 100,
+      "passes": 1,
+      "kind": "Cut",
+      "power_mode": "Constant",
+      "source_url": "https://ortur.net/pages/materials-reference",
+      "notes": "Source specifies constant-power M3, S1000. Plywood composition and actual thickness vary; preserve your established focus height. No fill/raster settings were converted."
+    },
+    {
+      "id": "ortur-plywood-2p8-ortur-lu2-4",
+      "name": "Plywood 2.8 mm · 5 W line cut",
+      "module_id": "ortur-lu2-4",
+      "material": "Plywood",
+      "thickness_mm": 2.8,
+      "speed": 300,
+      "power_percent": 100,
+      "passes": 1,
+      "kind": "Cut",
+      "power_mode": "Constant",
+      "source_url": "https://ortur.net/pages/materials-reference",
+      "notes": "Source specifies constant-power M3, S1000. Plywood composition and actual thickness vary; preserve your established focus height. No fill/raster settings were converted."
+    },
+    {
+      "id": "ortur-plywood-2p8-ortur-lu2-10a",
+      "name": "Plywood 2.8 mm · 10 W line cut",
+      "module_id": "ortur-lu2-10a",
+      "material": "Plywood",
+      "thickness_mm": 2.8,
+      "speed": 300,
+      "power_percent": 100,
+      "passes": 1,
+      "kind": "Cut",
+      "power_mode": "Constant",
+      "source_url": "https://ortur.net/pages/materials-reference",
+      "notes": "Source specifies constant-power M3, S1000. Plywood composition and actual thickness vary; preserve your established focus height. No fill/raster settings were converted."
+    },
+    {
+      "id": "ortur-plywood-2p8-ortur-lu3-20",
+      "name": "Plywood 2.8 mm · 20 W line cut",
+      "module_id": "ortur-lu3-20",
+      "material": "Plywood",
+      "thickness_mm": 2.8,
+      "speed": 500,
+      "power_percent": 100,
+      "passes": 1,
+      "kind": "Cut",
+      "power_mode": "Constant",
+      "source_url": "https://ortur.net/pages/materials-reference",
+      "notes": "Source specifies constant-power M3, S1000. Plywood composition and actual thickness vary; preserve your established focus height. No fill/raster settings were converted."
+    },
+    {
+      "id": "generic-diode-test-mark",
+      "name": "Generic diode — vector test mark",
+      "module_id": "",
+      "material": "Test offcut (identify material)",
+      "thickness_mm": null,
+      "speed": 1000,
+      "power_percent": 10,
+      "passes": 1,
+      "kind": "Engrave",
+      "power_mode": "Dynamic",
+      "source_url": "https://www.sculpfun.com/blogs/blog/settings-guide",
+      "notes": "Uses the guide's cautious 10% / 1000 mm/min starting recommendation. One vector pass with this app's M4 default; this is a test mark, not a proven filled engraving or material recipe. Identify the material and adjust from an offcut test."
+    }
+  ]
+}

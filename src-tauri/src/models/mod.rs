@@ -53,6 +53,7 @@ pub struct DualYSquaringConfig {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MachineOptions {
+    pub laser_module: String,
     pub laser_enabled: bool,
     pub spindle_enabled: bool,
     pub has_z_axis: bool,
@@ -67,6 +68,7 @@ pub enum EstopContact {
 impl Default for MachineOptions {
     fn default() -> Self {
         Self {
+            laser_module: String::new(),
             laser_enabled: true,
             spindle_enabled: true,
             has_z_axis: true,
@@ -94,6 +96,9 @@ pub struct MachineProfile {
 }
 impl MachineProfile {
     pub fn validate(&self) -> Result<()> {
+        if self.machine_options.laser_module.len() > 96 {
+            return Err(Error::Invalid("laser module identifier is too long".into()));
+        }
         for (name, v) in [
             ("x_max", self.x_max),
             ("y_max", self.y_max),
@@ -106,7 +111,8 @@ impl MachineProfile {
             || !self.z_max.is_finite()
             || self.z_min > 0.0
             || self.z_max < 0.0
-            || self.z_min >= self.z_max
+            || (self.z_min >= self.z_max
+                && (self.machine_options.has_z_axis || self.z_min != 0.0 || self.z_max != 0.0))
             || self.max_spindle_rpm == 0
         {
             return Err(Error::Invalid("invalid Z range or spindle limit".into()));

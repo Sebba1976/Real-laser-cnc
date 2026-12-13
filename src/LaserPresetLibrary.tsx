@@ -1,7 +1,8 @@
 import { useRef,useState } from 'react';
 import { LaserFields,NumberField } from './LayerEditor';
 import { useDialogFocus } from './useDialogFocus';
-import { laserDefaults,scopeForProfile,laserColor,type LaserPreset,type Layer,type Profile,type PresetTarget } from './types';
+import { StarterRecipePicker } from './StarterRecipePicker';
+import { laserDefaults,scopeForProfile,scopeMatchesProfile,laserColor,type LaserPreset,type Layer,type Profile,type PresetTarget } from './types';
 
 type Props={presets:LaserPreset[];profile:Profile;layer:Layer|undefined;pending:boolean;connected:boolean;onClose:()=>void;onApply:(preset:LaserPreset,target:PresetTarget)=>Promise<void>;onSave:(preset:LaserPreset,bind:boolean)=>Promise<void>;onDelete:(id:string)=>Promise<void>;onImport:(content:string)=>Promise<void>;onExport:()=>Promise<void>;onStop:()=>void};
 const blank=(profile:Profile):LaserPreset=>({id:crypto.randomUUID(),name:'My laser profile',material:'',thickness_mm:null,notes:'',color:laserColor('Cut'),machine_scope:scopeForProfile(profile),operation:laserDefaults()});
@@ -16,10 +17,11 @@ export function LaserPresetLibrary({presets,profile,layer,pending,connected,onCl
   const apply=(target:PresetTarget)=>void run(async()=>{await onApply(draft,target);onClose();});
   const capture=()=>{if(layer?.operation.mode!=='laser')return;choose({...blank(profile),name:layer.name,color:layer.color,operation:structuredClone(layer.operation)});};
   const save=(copy:boolean)=>void run(async()=>{const next={...draft,id:copy?crypto.randomUUID():draft.id,machine_scope:draft.machine_scope?scopeForProfile(profile):null};await onSave(next,!!next.machine_scope);setDraft(next);},'Saved locally. Existing layers keep their current settings.');
-  const mismatch=!!draft.machine_scope&&JSON.stringify(draft.machine_scope)!==JSON.stringify(scopeForProfile(profile));
+  const mismatch=!!draft.machine_scope&&!scopeMatchesProfile(draft.machine_scope,profile);
   return <div className="modal-backdrop"><section className="modal preset-modal" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Laser profile library">
     <header><div><span className="eyebrow">REUSABLE LASER SETTINGS</span><h2>Laser profile library</h2></div><button disabled={pending} onClick={onClose}>Close</button></header>
     <div className="library-actions"><input ref={file} hidden aria-label="Laser library file" type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void run(async()=>{if(f.size>1024*1024)throw new Error('Laser library exceeds 1 MiB');await onImport(await f.text());},'Imported custom profiles. Matching identifiers were updated; jobs were not changed.');}}/><button disabled={pending} onClick={()=>file.current?.click()}>Import library JSON</button><button disabled={pending||!presets.some(p=>!p.id.startsWith('builtin-'))} onClick={()=>void run(onExport)}>Export custom library</button><button disabled={pending||layer?.operation.mode!=='laser'} onClick={capture}>Create from selected layer</button></div>
+    <StarterRecipePicker profile={profile} focusZ={draft.operation.z_focus_offset} disabled={pending} onChoose={choose}/>
     {error&&<p className="notice" role="alert">{error}</p>}{info&&<p className="library-info" role="status">{info}</p>}
     <div className="library-body"><aside className="library-list"><label className="field"><span>Search profiles</span><input aria-label="Search laser profiles" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Material, thickness, name…"/></label><label className="field"><span>Operation filter</span><select aria-label="Laser profile filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All laser profiles</option><option value="Cut">Line cut</option><option value="Engrave">Vector engrave / score</option></select></label>
       <div role="group" aria-label="Saved laser profiles">{visible.map(p=><button key={p.id} className={draft.id===p.id?'active':''} aria-pressed={draft.id===p.id} disabled={pending} onClick={()=>choose(p)}><span className="swatch" style={{background:p.color}}/><span><strong>{p.name}</strong><small>{p.material||'Unspecified material'}{p.thickness_mm!==null?` · ${p.thickness_mm} mm`:''}</small><small>{p.operation.kind==='Cut'?'Line cut':'Vector engrave'} · {p.operation.speed} mm/min · {p.operation.power_percent}% · {p.operation.passes} pass{p.operation.passes===1?'':'es'}</small></span></button>)}</div>{!visible.length&&<p className="hint">No matching profiles.</p>}
