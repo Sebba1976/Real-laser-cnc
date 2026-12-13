@@ -8,6 +8,7 @@ pub mod models;
 pub mod protocols;
 pub mod starter_catalog;
 pub mod transport;
+pub mod update_policy;
 pub mod workspace;
 
 #[derive(Debug, thiserror::Error)]

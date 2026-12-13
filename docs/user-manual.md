@@ -2,7 +2,7 @@
 
 Machine setup, daily operation and troubleshooting
 
-Edition: 12 December 2026. Covers the current Phase 3 desktop application. Start with the simulator walkthrough in section 3. Commission physical equipment using section 4 before running a job.
+Edition: 13 December 2026. Covers the current Phase 3 desktop application. Start with the simulator walkthrough in section 3. Commission physical equipment using section 4 before running a job.
 
 This manual describes the implemented controls. It does not supply machine-specific wiring, feeds, spindle calibration or laser exposure settings. Keep the machine manufacturer's instructions and the controller configuration backup with this guide.
 
@@ -18,7 +18,8 @@ This manual describes the implemented controls. It does not supply machine-speci
 8. Jogging, probing and the console
 9. Troubleshooting
 10. Machine setup record and daily checklist
-11. References and technical notes
+11. Application updates
+12. References and technical notes
 
 ## 1. Safety and current operating limits
 
@@ -372,7 +373,29 @@ Before each job:
 
 After a job, verify motion/output have stopped, make the machine safe for access and save any changed profile. Preserve source geometry and operation records before closing. Back up both profile and firmware configuration after an approved calibration change.
 
-## 11. References and technical notes
+## 11. Application updates
+
+The desktop app checks the repository's Latest Build when it starts. An update
+notice does not stop your job or install anything. Choose **Review update** to
+read the version and release notes, or **Later** to keep working. Use **Check for
+updates** to retry an offline/failed check or check again during a session.
+
+Before installing, finish your job, turn off output, save/export your geometry
+and settings, and **Disconnect** the machine. Choose **Download, install &
+restart** to confirm. The app downloads and verifies a signed installer, then
+closes for installation. Allow any operating system permission prompt and reopen
+the app if it does not restart automatically. Reconnect deliberately after the
+update; the app does not resume a job automatically. Unsaved workspace geometry
+is not preserved across restart.
+
+If the download or signature verification fails, nothing is installed. Retry
+after the publishing workflow finishes or check your internet connection. Never
+bypass verification. If installation fails, close other copies and use the
+Latest Build setup installer manually. Older releases without an updater need
+one manual installation of an updater-enabled setup build. Developers must
+complete the [signing-secret setup](updater-maintenance.md) before publishing.
+
+## 12. References and technical notes
 
 The application behaviour in this edition was checked against `src/App.tsx`, `src/SetupWizard.tsx`, `src/MachinePanel.tsx`, `src/LayerEditor.tsx`, `src/Canvas.tsx`, `src/PreRunChecklist.tsx`, `src/useWorkshopKeys.ts`, and the Rust models, CAM, homing, import, session and transport code. The repository's phase documents describe implementation and development checks; this manual is the operator workflow.
 

@@ -17,7 +17,7 @@ required-features = ["desktop-app"]
 default = ["network", "serial"]
 network = ["dep:tokio-tungstenite", "dep:futures-util", "dep:rustls"]
 serial = ["dep:serialport"]
-desktop-app = ["dep:tauri", "dep:tauri-build", "dep:rfd"]
+desktop-app = ["dep:tauri", "dep:tauri-build", "dep:rfd", "dep:tauri-plugin-updater"]
 
 [dependencies]
 async-trait = "0.1"
@@ -36,6 +36,7 @@ rustls = { version = "0.23", default-features = false, features = ["std", "ring"
 serialport = { version = "4", default-features = false, optional = true }
 tauri = { version = "2", optional = true , features = [] }
 rfd = { version = "0.15", optional = true }
+tauri-plugin-updater = { version = "2", optional = true }
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true , features = [] }

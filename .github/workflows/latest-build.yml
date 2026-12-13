@@ -32,6 +32,7 @@ jobs:
       - run: cargo test --locked
       - run: cargo test --locked --no-default-features
       - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: node --test scripts/prepare-release.test.mjs
       - name: Build frontend scaffold when present
         if: ${{ hashFiles('package-lock.json') != '' }}
         run: |
@@ -51,12 +52,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
+      - name: Require updater signing credentials before changing the release
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            throw 'Set the TAURI_SIGNING_PRIVATE_KEY repository Actions secret. See docs/updater-maintenance.md. Existing Latest Build has not been changed.'
+          }
+      - name: Assign monotonically increasing installer version
+        run: node scripts/prepare-release.mjs
       # Complete a build before touching the existing downloadable release.
       - name: Verify Windows installer build
         uses: tauri-apps/tauri-action@v0
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           args: -- --locked
       - name: Move rolling tag to this tested commit and prepare release
+        id: previous-release
         uses: actions/github-script@v7
         with:
           script: |
@@ -70,10 +85,10 @@ jobs:
             }
             try {
               const { data: release } = await github.rest.repos.getReleaseByTag({ owner, repo, tag });
-              await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, name: 'Latest Build', draft: false, prerelease: true, body: `Automated Phase 3 build from ${context.sha}. Workshop UI, isometric toolpaths and calibration wizard; Rust core verified by CI.` });
-              // Remove previous version filenames too, so no stale build survives.
+              await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, name: 'Latest Build', draft: false, prerelease: true, body: `Automated tested build from ${context.sha}. Signed Windows installer with in-app updates.` });
+              // Keep old downloads available until replacement assets are uploaded.
               const assets = await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id: release.id });
-              for (const asset of assets) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+              core.setOutput('asset-ids', JSON.stringify(assets.map(asset => asset.id)));
             } catch (error) {
               if (error.status !== 404) throw error;
             }
@@ -81,12 +96,36 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           args: -- --locked
           tagName: latest-build
           releaseName: Latest Build
-          releaseBody: Automated Phase 3 build. Workshop UI, isometric toolpaths and calibration wizard; Rust core verified by CI.
+          releaseBody: Automated tested build. Signed Windows installer with in-app updates.
           releaseDraft: false
           prerelease: true
           releaseCommitish: ${{ github.sha }}
           uploadPlainBinary: true
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+      - name: Remove superseded release assets after successful publication
+        uses: actions/github-script@v7
+        env:
+          OLD_ASSET_IDS: ${{ steps.previous-release.outputs.asset-ids }}
+        with:
+          script: |
+            const oldIds = JSON.parse(process.env.OLD_ASSET_IDS || '[]');
+            const { data: release } = await github.rest.repos.getReleaseByTag({ ...context.repo, tag: 'latest-build' });
+            const assets = await github.paginate(github.rest.repos.listReleaseAssets, { ...context.repo, release_id: release.id });
+            const manifest = assets.find(asset => asset.name === 'latest.json');
+            if (!manifest || oldIds.includes(manifest.id)) {
+              throw new Error('Replacement updater manifest was not published; retaining previous assets.');
+            }
+            for (const id of oldIds) {
+              try {
+                await github.rest.repos.deleteReleaseAsset({ ...context.repo, asset_id: id });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }

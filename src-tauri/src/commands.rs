@@ -13,8 +13,8 @@ use tokio::sync::Mutex as AsyncMutex;
 
 #[derive(Default)]
 pub struct AppState {
-    session: Mutex<Option<Arc<MachineSession>>>,
-    connection_lock: AsyncMutex<()>,
+    pub(crate) session: Mutex<Option<Arc<MachineSession>>>,
+    pub(crate) connection_lock: AsyncMutex<()>,
     library_lock: Mutex<()>,
 }
 fn error(e: impl std::fmt::Display) -> String {

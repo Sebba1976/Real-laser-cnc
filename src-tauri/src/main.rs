@@ -1,9 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod commands;
+mod updater;
 use tauri::Manager;
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::UpdateState::default())
         .manage(commands::AppState::default())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -16,6 +19,8 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            updater::check_for_updates,
+            updater::install_update,
             commands::list_serial_ports,
             commands::default_profile,
             commands::starter_catalog,

@@ -16,6 +16,9 @@ and the [default grblHAL dual-Y profile](configs/default_hybrid_cnc.json).
 See [Phase 2 workflows, IPC safety and native UI tests](docs/phase-2.md).
 See [Phase 3 workshop controls, calibration and inspection](docs/phase-3.md).
 
+For signed startup updates and the one-time GitHub signing-secret setup, see
+[Updater maintenance](docs/updater-maintenance.md).
+
 For everyday use, read the [Operator Manual](docs/user-manual.md), covering
 simulator practice, new-machine commissioning, dual-Y calibration, job operation
 and troubleshooting. A [printable manual](docs/user-manual.html) can be opened

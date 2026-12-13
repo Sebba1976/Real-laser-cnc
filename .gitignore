@@ -15,3 +15,6 @@ rustup-init.exe
 src-tauri/gen/schemas/
 test-results/
 playwright-report/
+# Updater private keys must stay outside the repository.
+*.key
+*.key.pub

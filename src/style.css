@@ -23,3 +23,10 @@
 @media(max-width:800px){.library-body{display:block;overflow-y:auto}.library-list{max-height:240px;border-right:0;border-bottom:1px solid var(--line);overflow:auto}.library-editor{overflow:visible}.preset-modal>footer{flex-wrap:wrap}.library-actions{padding:10px}.preset-modal .footer-actions{gap:6px}.preset-modal .footer-actions button{font-size:11px}.preset-toolbar{flex-wrap:wrap}}
 .palette-hint{margin:0 12px 9px;font-size:10px;line-height:1.5;color:#a0b2c8}.layer-quick small{font-size:10px;line-height:1.5}
 .starter-card,.starter-recipe{margin-bottom:14px;border:1px solid #3b526c;background:#102333;border-radius:6px;padding:12px}.starter-card h3{margin-top:0}.starter-card ul{padding-left:20px;color:#bdcde0;font-size:12px;line-height:1.7}.starter-card button{margin:6px 8px 0 0}.starter-card strong{font-size:12px}.starter-card a,.starter-recipe a{color:#7dd3fc}.starter-recipe{margin:10px 18px;flex-shrink:0}.starter-recipe>summary{font-weight:600;font-size:12px}.starter-recipe>button{margin-top:8px}
+.update-strip { display:flex; align-items:center; gap:.6rem; padding:.35rem 1rem; border-bottom:1px solid #334155; font-size:.85rem; flex-wrap:wrap; }
+.update-strip > span { flex:1; }
+.update-strip button { min-height:32px; }
+.update-modal { max-width:700px; }
+.update-modal > p, .update-modal > div { margin:.6rem 1rem; }
+.update-notes { white-space:pre-wrap; overflow-wrap:anywhere; max-height:180px; overflow:auto; margin:1rem; }
+.update-modal progress { width:100%; }
